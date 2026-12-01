@@ -8,7 +8,7 @@ ASENNUS
 KÄYTTÖ
 1. Pudota tai valitse kuun Timma-raportit (vuokralaisten myyntiraportit ja kassaraportti), kerralla tai yksitellen.
 2. Tarkista laskelmat.
-3. Lähetä kaikki (paina kahdesti). Testilähetyksen saa näkyviin: Asetukset > Kehitys.
+3. Lähetä kaikki > vahvista Lähetä. Testilähetyksen saa näkyviin: Asetukset > Kehitys.
 Lähetetyt laskelmat tallentuvat Tallennuskansioon, jokainen kuukausi omaan alikansioonsa.
 
 ASETUKSET (kaikki muutettavissa sovelluksessa)

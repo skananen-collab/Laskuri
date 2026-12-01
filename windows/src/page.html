@@ -251,15 +251,27 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 1.9</span>
+      <span class="muted" id="dirty">Versio 2.0</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.9</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 2.0</p>
 </div>
 
+<div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="cf-q">
+  <div class="modalbox" style="width:min(480px,100%)">
+    <div class="modalbody" style="display:grid;gap:14px;background:var(--paper)">
+      <h2 id="cf-q" style="font-size:1.15rem"></h2>
+      <div id="cf-warn" class="warnbox" hidden></div>
+    </div>
+    <div class="modalfoot">
+      <button type="button" class="ghost" id="cf-cancel">Peruuta</button>
+      <button type="button" id="cf-send">Lähetä</button>
+    </div>
+  </div>
+</div>
 <div id="pvtip" hidden></div>
 <div id="pvfull" hidden></div>
 <button type="button" id="pvclose" class="small" hidden>Sulje</button>
@@ -605,12 +617,23 @@ document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cf
 document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
 { const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Lataa uudet raportit."; showLoaded(); document.getElementById("sendnote").textContent=""; render(); }; }
 document.getElementById("test").onclick=()=>runSend(true);
+function kkGen(){ const MG=["tammikuun","helmikuun","maaliskuun","huhtikuun","toukokuun","kesäkuun","heinäkuun","elokuun","syyskuun","lokakuun","marraskuun","joulukuun"], p=periodMonth(); return `${MG[p.m-1]} ${p.y}`; }
 document.getElementById("sendall").onclick=()=>{
-  const s=document.getElementById("sendall");
-  if(!armed){ const log=sentLog(); s.textContent=log?"Jo lähetetty! Paina uudelleen lähettääksesi silti":`Vahvista: lähetä ${cardIds().filter(id=>message(id).to).length} viestiä`; s.classList.add("danger");
-    armed=setTimeout(()=>{ armed=null; updateSendButtons(); },5000); return; }
-  clearTimeout(armed); armed=null; runSend(false);
+  const n=state.reports.filter((r,i)=>message("r"+i).to).length, toT=!!message("t").to, warn=[];
+  const missRep=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma))).map(w=>w.name||w.timma);
+  const missMail=state.reports.filter((r,i)=>!message("r"+i).to).map(r=>{ const w=renterFor(r.timma); return w?w.name:r.timma; });
+  if(missRep.length) warn.push("Raportti puuttuu: "+missRep.join(", "));
+  if(missMail.length) warn.push("Sähköposti puuttuu: "+missMail.join(", "));
+  if(!toT) warn.push("Kirjanpidon sähköposti puuttuu");
+  const log=sentLog(); if(log) warn.push(`${kk()} on jo lähetetty ${log.at}`);
+  document.getElementById("cf-q").textContent=`Lähetetäänkö ${kkGen()} laskelmat ${n} vuokralaiselle${toT?" ja kirjanpitoon":""}?`;
+  const w=document.getElementById("cf-warn"); w.hidden=!warn.length; w.innerHTML=warn.map(x=>`<div>${esc(x)}</div>`).join("");
+  document.getElementById("confirm").hidden=false; document.body.classList.add("lock"); document.getElementById("cf-cancel").focus();
 };
+function closeConfirm(){ document.getElementById("confirm").hidden=true; document.body.classList.remove("lock"); }
+document.getElementById("cf-cancel").onclick=closeConfirm;
+document.getElementById("cf-send").onclick=()=>{ closeConfirm(); runSend(false); };
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&!document.getElementById("confirm").hidden) closeConfirm(); });
 document.getElementById("a-clear").onclick=()=>{ if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
 cfg=load();
 if(A){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(acc.user) cfg.acct={...cfg.acct,...acc}; }catch(e){} document.getElementById("a-pass").placeholder=A.hasPassword()?"tallennettu":"ei tallennettu"; }
