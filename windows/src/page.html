@@ -251,13 +251,13 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 1.8</span>
+      <span class="muted" id="dirty">Versio 1.9</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.8</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.9</p>
 </div>
 
 <div id="pvtip" hidden></div>
@@ -389,9 +389,9 @@ function buildPdf(i){
   doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("Päiväys "+statementDate(),190,25,{align:"right"});
   let y=40; [S.name,S.addr,S.city,S.ytun?"Y-tunnus "+S.ytun:""].filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
   doc.setFont("helvetica","bold"); doc.text("Ajalta",130,40); doc.setFont("helvetica","normal"); doc.text(state.period||"",130,45);
-  y=70; const rl=who?[who.name,who.ytun?"Y-tunnus "+who.ytun:"",who.iban||""]:[r.timma];
+  y=70; const rl=who?[who.name,who.addr||"",who.city||"",who.ytun?"Y-tunnus "+who.ytun:"",who.iban||""]:[r.timma];
   rl.filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
-  y=100; const cols=[115,150,185];
+  y=Math.max(100,y+8); const cols=[115,150,185];
   doc.setFont("helvetica","bold"); doc.setFontSize(9);
   ["Alv 0 %","Alv "+num(R.alv)+" %","Yht."].forEach((h,j)=>doc.text(h,cols[j],y,{align:"right"}));
   doc.setLineWidth(0.3); doc.line(20,y+2,190,y+2); y+=9; doc.setFontSize(10);
