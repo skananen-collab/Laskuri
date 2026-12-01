@@ -16,7 +16,7 @@ ASETUKSET (kaikki muutettavissa sovelluksessa)
 - Viestit: kirjanpidon osoite ja tervehdys, allekirjoitus, lähettäjän nimi
 - Laskusäännöt: alv, raja, vuokraprosentit, provisio
 - Liike: nimi, osoite, Y-tunnus
-- Vuokralaiset: nimi Timmassa, nimi, sähköposti, kopio, Y-tunnus, tilinumero, omat säännöt
+- Vuokralaiset: nimi Timmassa, nimi, sähköposti, kopio, osoite, Y-tunnus, tilinumero, omat säännöt
 - Tallennuskansio
 
 TOISELLE KONEELLE

@@ -85,6 +85,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
 .modalfoot button{min-width:130px}
 select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;width:100%;min-width:0}
 textarea{resize:vertical;line-height:1.4}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -229,7 +230,7 @@ body.lock{overflow:hidden}
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.2</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.3</p>
 </div>
 
 <!--LIBS-->
@@ -498,7 +499,7 @@ function renderRenters(){
   const f=(i,k,l,extra="")=>`<label>${l}<input id="r${k}-${i}" data-r="${i}" data-k="${k}" value="${esc(cfg.renters[i][k]??"")}" ${extra}></label>`;
   document.getElementById("renters").innerHTML=cfg.renters.map((r,i)=>`<div class="renter">
     <div class="renterhead"><b>${esc(r.name||r.timma||"Uusi vuokralainen")}</b><button type="button" class="ghost small" data-del="${i}">Poista</button></div>
-    <div class="grid2">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Kopio (esim. kirjanpitäjä)",'placeholder="ei kopiota"')}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
+    <div class="grid3">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Kopio (esim. kirjanpitäjä)",'placeholder="ei kopiota"')}${f(i,"addr","Osoite")}${f(i,"city","Postitoimipaikka")}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
     <details><summary>Omat säännöt</summary><div class="grid2">${f(i,"cut","Oma raja €",`inputmode="decimal" placeholder="${esc(cfg.rules.cut)}"`)}${f(i,"p1","Vuokra % rajaan",`inputmode="decimal" placeholder="${esc(cfg.rules.p1)}"`)}${f(i,"p2","Vuokra % yli",`inputmode="decimal" placeholder="${esc(cfg.rules.p2)}"`)}${f(i,"prov","Provisio %",`inputmode="decimal" placeholder="${esc(cfg.rules.prov)}"`)}</div></details>
   </div>`).join("");
 }
@@ -520,7 +521,7 @@ cardsEl.addEventListener("click",e=>{ const s=e.target.closest("[data-share]"); 
 cardsEl.addEventListener("change",e=>{ const t=e.target; if(!t.dataset.k) return; const v=pnum(t.value); if(isNaN(v)) return; state.reports[+t.dataset.i][t.dataset.k]=v; render(); });
 document.getElementById("renters").addEventListener("click",e=>{ const d=e.target.closest("[data-del]"); if(!d) return; cfg.renters.splice(+d.dataset.del,1); renderRenters(); render(); importInfo(); });
 document.getElementById("renters").addEventListener("input",e=>{ const t=e.target; if(!t.dataset.k) return; cfg.renters[+t.dataset.r][t.dataset.k]=t.value; save(); render(); importInfo(); });
-document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
+document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",addr:"",city:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
 document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cfg.sender={...DEFAULTS.sender}; bindSettings(); render(); };
 document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
 { const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Valitse uudet raportit."; document.getElementById("sendnote").textContent=""; render(); }; }
