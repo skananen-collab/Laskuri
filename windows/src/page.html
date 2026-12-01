@@ -104,6 +104,9 @@ textarea{resize:vertical;line-height:1.4}
 #pvfull{position:fixed;inset:0;z-index:30;background:rgba(15,22,25,.6);overflow:auto;padding:24px 16px;display:grid;justify-items:center;gap:12px;align-content:start}
 #pvfull canvas{max-width:100%;height:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
 #pvclose{position:fixed;top:14px;right:18px;z-index:31}
+.cflist{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.92rem}
+.cflist li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:6px;overflow-wrap:anywhere}
+.cflist li span:last-child{white-space:nowrap;color:var(--muted)}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -251,19 +254,20 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 2.2</span>
+      <span class="muted" id="dirty">Versio 2.3</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 2.2</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 2.3</p>
 </div>
 
 <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="cf-q">
   <div class="modalbox" style="width:min(480px,100%)">
     <div class="modalbody" style="display:grid;gap:14px;background:var(--paper)">
       <h2 id="cf-q" style="font-size:1.15rem"></h2>
+      <ul id="cf-list" class="cflist"></ul>
       <div id="cf-warn" class="warnbox" hidden></div>
     </div>
     <div class="modalfoot">
@@ -617,9 +621,12 @@ document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cf
 document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
 { const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Lataa uudet raportit."; showLoaded(); document.getElementById("sendnote").textContent=""; render(); }; }
 let cfTest=false;
+function cfRows(){ const ul=document.getElementById("cf-list");
+  ul.innerHTML=cardIds().filter(id=>message(id).to).map(id=>{ const m=message(id), n=id==="t"?state.extras.length+state.reports.length*2:2;
+    return `<li><span>${esc(m.to)}${m.cc?" (kopio "+esc(m.cc)+")":""}</span><span>${n} ${n===1?"liite":"liitettä"}</span></li>`; }).join(""); }
 document.getElementById("test").onclick=()=>{ cfTest=true;
   const n=cardIds().filter(id=>message(id).to).length, to=cfg.acct.test||cfg.mail.test||cfg.acct.user;
-  document.getElementById("cf-q").textContent=`Olet lähettämässä ${kkGen()} testiviestit.`;
+  document.getElementById("cf-q").textContent=`Olet lähettämässä ${kkGen()} testiviestit.`; cfRows();
   document.getElementById("cf-warn").hidden=true;
   document.getElementById("confirm").hidden=false; document.body.classList.add("lock"); document.getElementById("cf-cancel").focus(); };
 function kkGen(){ const MG=["tammikuun","helmikuun","maaliskuun","huhtikuun","toukokuun","kesäkuun","heinäkuun","elokuun","syyskuun","lokakuun","marraskuun","joulukuun"], p=periodMonth(); return `${MG[p.m-1]} ${p.y}`; }
@@ -631,7 +638,7 @@ document.getElementById("sendall").onclick=()=>{ cfTest=false;
   if(missMail.length) warn.push("Sähköposti puuttuu: "+missMail.join(", "));
   if(!toT) warn.push("Kirjanpidon sähköposti puuttuu");
   const log=sentLog(); if(log) warn.push(`${kk()} on jo lähetetty ${log.at}`);
-  document.getElementById("cf-q").textContent=`Olet lähettämässä ${kkGen()} laskelmat.`;
+  document.getElementById("cf-q").textContent=`Olet lähettämässä ${kkGen()} laskelmat.`; cfRows();
   const w=document.getElementById("cf-warn"); w.hidden=!warn.length; w.innerHTML=warn.map(x=>`<div>${esc(x)}</div>`).join("");
   document.getElementById("confirm").hidden=false; document.body.classList.add("lock"); document.getElementById("cf-cancel").focus();
 };
