@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hemman vuokratuolilaskuri</title>
+<style>
+/* Layout: one thumb-sized column. Pick files, check one card per recipient, then Testaa / Lähetä kaikki like Laheta.cmd on the PC. */
+:root{
+  --bg:#f3f5f6; --paper:#ffffff; --ink:#1b2328; --muted:#5d6b72; --line:#d7dde0;
+  --accent:#2c6e6a; --accent-ink:#ffffff; --accent-soft:#e2efed; --warn:#9a5b00; --warn-soft:#fbf0dc; --good:#23704a; --good-soft:#e1f1e7; --bad:#b3261e; --bad-soft:#fbe3e1;
+  --text:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#12171a; --paper:#1a2125; --ink:#e7ecee; --muted:#9aa8ae; --line:#2e383d;
+  --accent:#6cbdb6; --accent-ink:#0f1a19; --accent-soft:#1d3331; --warn:#f0b45a; --warn-soft:#3a2d17; --good:#6fcf9b; --good-soft:#18301f; --bad:#f2b8b5; --bad-soft:#3b1d1b; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px));display:grid;gap:16px}
+h1,h2,h3{margin:0;font-weight:650}
+h1{font-size:1.5rem}
+h2{font-size:1.1rem}
+.lead{color:var(--muted);margin:4px 0 0;font-size:.93rem}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.muted{color:var(--muted);font-size:.88rem;margin:0}
+.status{font-size:.9rem;color:var(--muted)}
+.status.err{color:var(--warn)}
+button{font:inherit;font-weight:600;font-size:1rem;border-radius:12px;padding:12px 16px;min-height:48px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost{background:transparent;color:var(--accent)}
+button.small{min-height:36px;padding:6px 12px;font-size:.85rem;border-radius:9px}
+button.danger{background:var(--bad);border-color:var(--bad);color:var(--paper)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > button{flex:1 1 140px}
+.wide{width:100%}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cardhead > div{min-width:0}
+.cardhead b{font-size:1.05rem;display:block}
+.cardhead span{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.amount{text-align:right;white-space:nowrap}
+.amount small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.amount strong{font-size:1.3rem;color:var(--good);font-variant-numeric:tabular-nums}
+.chip{justify-self:start;font-size:.75rem;letter-spacing:.04em;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.files{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.files li{overflow-wrap:anywhere}
+details summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.92rem}
+details[open] summary{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+tr.sub td{font-weight:600}
+tr.total td{font-weight:700;border-top:2px solid var(--ink);border-bottom:none}
+label{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0;width:100%}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.note{font-size:.88rem;color:var(--good);min-height:1em}
+.note.err{color:var(--warn)}
+.renter{display:grid;gap:10px;padding-block:12px;border-bottom:1px solid var(--line)}
+.renter:last-child{border-bottom:none}
+.totals{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.totals b{color:var(--ink);font-variant-numeric:tabular-nums}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Hemman laskuri</h1>
+    <p class="lead">Valitse tai vedä tähän kuun Timma-raportit, tarkista laskelmat, testaa ja lähetä.</p>
+  </header>
+
+  <section class="panel">
+    <h2>1. Timma-raportit</h2>
+    <button type="button" class="wide" id="pick">Valitse raportit</button>
+    <input type="file" id="file" accept="application/pdf" multiple hidden>
+    <div class="status" id="status">Valitse kaikki kuun raportit kerralla: vuokralaisten myyntiraportit ja kassaraportti. Kassaraportti tunnistetaan itse.</div>
+    <div id="totals" class="totals" hidden></div>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>2. Laskelmat</h2>
+    <div id="cards" style="display:grid;gap:12px"><p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p></div>
+  </section>
+
+  <section class="panel" id="sendsec" hidden>
+    <h2>3. Lähetä</h2>
+    <p class="muted" id="acctinfo"></p>
+    <div id="already" class="warnbox" hidden></div>
+    <div class="row">
+      <button type="button" class="ghost" id="test">Testaa (kaikki minulle)</button>
+      <button type="button" id="sendall">Lähetä kaikki</button>
+    </div>
+    <div class="note" id="sendnote"></div>
+    <div class="row">
+      <button type="button" class="ghost small" id="saveall">Tallenna PDF:t kansioon lähettämättä</button>
+      <button type="button" class="ghost small" id="openfolder">Avaa kuukauden kansio</button>
+    </div>
+    <button type="button" class="ghost small" id="clearall">Tyhjennä laskelmat</button>
+  </section>
+
+  <section class="panel">
+    <h2>Asetukset</h2>
+    <p class="muted" id="importinfo"></p>
+    <div class="row">
+      <button type="button" class="ghost small" id="importbtn">Tuo asetukset tiedostosta</button>
+      <button type="button" class="ghost small" id="exportbtn">Vie asetukset toiselle koneelle</button>
+    </div>
+    <p class="muted">Vienti tallentaa tiedoston hemma-asetukset.json (kaikki asetukset paitsi salasana). Toisella koneella: kopioi se sovelluksen viereen ennen ensimmäistä käynnistystä tai valitse Tuo asetukset tiedostosta.</p>
+    <input type="file" id="importfile" accept="application/json,.json,*/*" hidden>
+    <div class="note" id="importnote"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Tallennuskansio</h2>
+    <p class="muted">Lähetetyt laskelmat ja raportit tallentuvat tänne, jokainen kuukausi omaan alikansioonsa (esim. 2026-11).</p>
+    <p id="folderpath" style="margin:0;overflow-wrap:anywhere;font-size:.92rem"></p>
+    <div class="row">
+      <button type="button" class="ghost small" id="folderpick">Vaihda kansio</button>
+      <button type="button" class="ghost small" id="folderopen">Avaa kansio</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details id="acctdet">
+      <summary>Sähköpostitili</summary>
+      <div style="display:grid;gap:12px">
+        <p class="muted">Viestit lähtevät tältä tililtä, kuten PC:n Laheta-ohjelmassa. iCloudiin tarvitaan sovelluskohtainen salasana (appleid.apple.com > Kirjautuminen ja suojaus > Sovelluskohtaiset salasanat). Salasana tallentuu salattuna vain tälle koneelle ja tälle Windows-käyttäjälle. Gmailissa palvelin on smtp.gmail.com ja salasana on Googlen sovellussalasana.</p>
+        <div class="grid2">
+          <label>Lähettäjä<input id="a-user" type="email" autocomplete="off"></label>
+          <label>Sovelluskohtainen salasana<input id="a-pass" type="password" autocomplete="off" placeholder="ei tallennettu"></label>
+          <label>Postipalvelin<input id="a-host"></label>
+          <label>Portti<input id="a-port" inputmode="numeric"></label>
+          <label>Testiviestit osoitteeseen<input id="a-test" type="email"></label>
+        </div>
+        <div class="row">
+          <button type="button" class="small" id="a-save">Tallenna tili</button>
+          <button type="button" class="ghost small" id="a-clear">Poista salasana</button>
+        </div>
+        <div class="note" id="a-note"></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Laskusäännöt ja vuokralaiset</summary>
+      <div style="display:grid;gap:14px">
+        <p class="muted">Vuokra on 35 % palvelumyynnistä 4000 € asti ja 20 % ylittävästä osasta. Provisio 10 % tuotemyynnistä. Tilitetään = palvelut + provisio − vuokra. Summat sisältävät alv:n.</p>
+        <div class="grid2">
+          <label>ALV %<input id="r-alv" inputmode="decimal"></label>
+          <label>Raja € / kk<input id="r-cut" inputmode="decimal"></label>
+          <label>Vuokra % rajaan<input id="r-p1" inputmode="decimal"></label>
+          <label>Vuokra % yli rajan<input id="r-p2" inputmode="decimal"></label>
+          <label>Tuoteprovisio %<input id="r-prov" inputmode="decimal"></label>
+        </div>
+        <h3 style="font-size:1rem">Viestit</h3>
+        <div class="grid2">
+          <label>Kirjanpito (kaikki raportit)<input id="m-cc" type="email"></label>
+          <label>Kirjanpitäjän etunimi (tervehdys)<input id="m-ccName"></label>
+          <label>Allekirjoitus<input id="m-sign"></label>
+          <label>Lähettäjän nimi viesteissä<input id="m-from" placeholder="Hemma"></label>
+        </div>
+        <h3 style="font-size:1rem">Liike</h3>
+        <div class="grid2">
+          <label>Nimi<input id="s-name"></label>
+          <label>Osoite<input id="s-addr"></label>
+          <label>Postitoimipaikka<input id="s-city"></label>
+          <label>Y-tunnus<input id="s-ytun"></label>
+        </div>
+        <h3 style="font-size:1rem">Vuokralaiset</h3>
+        <p class="muted">Nimi Timmassa yhdistää raportin vuokralaiseen. Tyhjä oma sääntö = yhteinen sääntö.</p>
+        <div id="renters"></div>
+        <div class="row">
+          <button type="button" class="ghost small" id="addrenter">Lisää vuokralainen</button>
+          <button type="button" class="ghost small" id="reset">Palauta oletukset</button>
+        </div>
+      </div>
+    </details>
+  </section>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.0</p>
+</div>
+
+<!--LIBS-->
+<script>
+const DEFAULTS = {
+  rules:{alv:25.5, cut:4000, p1:35, p2:20, prov:10},
+  sender:{name:"Delecoi Oy", addr:"Raatihuoneenkatu 29", city:"13100 Hämeenlinna", ytun:"3640749-4"},
+  renters:[],
+  mail:{cc:"", sign:"", ccName:"", from:"Hemma"},
+  files:{folder:""}
+};
+const ACCT_DEFAULTS={user:"", host:"smtp.mail.me.com", port:"587", test:""};
+const KEY="hemma-windows-v1";
+const A = window.Android || null; // native bridge (absent when the page is opened in a normal browser)
+let cfg, state={period:"", reports:[], extras:[]};
+const status={}; // card id -> {text, cls}
+let busy=false;
+
+function nativeCfg(){ try{ const t=A&&A.loadConfig(); if(t){ const j=JSON.parse(t); if(j&&j.rules&&Array.isArray(j.renters)) return j; } }catch(e){} return null; }
+function load(){ const n=nativeCfg(); if(n){ const d=JSON.parse(JSON.stringify(DEFAULTS)); return {...d, ...n, rules:{...d.rules,...n.rules}, sender:{...d.sender,...(n.sender||{})}, mail:{...d.mail,...(n.mail||{})}, files:{...d.files,...(n.files||{})}, acct:{...ACCT_DEFAULTS,...(n.acct||{})}}; }
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.rules&&s.renters){ s.acct={...ACCT_DEFAULTS,...(s.acct||{})}; return s; } }catch(e){} const d=JSON.parse(JSON.stringify(DEFAULTS)); d.acct={...ACCT_DEFAULTS}; return d; }
+function save(){ const t=JSON.stringify(cfg,null,2); try{ localStorage.setItem(KEY,t); }catch(e){} try{ if(A) A.saveConfig(t); }catch(e){} }
+const H = window.chrome&&chrome.webview ? chrome.webview.hostObjects.Hemma : null; // async proxy, for dialogs
+function folderBase(){ return (cfg.files&&cfg.files.folder)||(A?A.defaultFolder():""); }
+function showFolder(){ const el=document.getElementById("folderpath"); if(el) el.textContent=folderBase()||"(ei käytössä)"; }
+function saveToFolder(files, open){ if(!A) return "!Tallennus toimii vain Hemma-sovelluksessa."; return A.saveFiles(JSON.stringify({folder:cfg.files.folder||"", sub:monthTag(), open:!!open, files})); }
+
+const num = n => (+n||0).toLocaleString("fi-FI",{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur = n => num(n)+" €";
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const pnum = v => parseFloat(String(v).replace(/\s/g,"").replace(",","."));
+function renterFor(t){ return cfg.renters.find(r=>norm(r.timma)===norm(t))||null; }
+function rulesFor(t){ const w=renterFor(t), R={...cfg.rules};
+  if(w) for(const k of ["cut","p1","p2","prov"]){ const v=w[k]; if(v!==undefined&&v!==null&&String(v).trim()!==""&&!isNaN(pnum(v))) R[k]=pnum(v); }
+  return R; }
+function calc(services,products,timma){
+  const R=rulesFor(timma), k=1+R.alv/100;
+  const rentLow=Math.min(services,R.cut)*R.p1/100, rentHigh=Math.max(services-R.cut,0)*R.p2/100;
+  const rent=rentLow+rentHigh, prov=products*R.prov/100, pay=services+prov-rent;
+  const split=g=>[g/k,g-g/k,g];
+  return {services:split(services),products:split(products),rentLow:split(rentLow),rentHigh:split(rentHigh),rent:split(rent),prov:split(prov),pay:split(pay)};
+}
+
+/* ---------- Timma PDF reading (same rules as the PC calculator) ---------- */
+const NUM=/[−-]?\d{1,3}(?:[\s  ]\d{3})*,\d{2}/;
+function toNum(s){ return parseFloat(s.replace(/[\s  €]/g,"").replace("−","-").replace(",",".")); }
+function grab(text,label){ const re=new RegExp(label+":\\s*("+NUM.source+")\\s*€","g"); const out=[]; let m; while((m=re.exec(text))) out.push(toNum(m[1])); return out; }
+const MONTHS=["tammikuuta","helmikuuta","maaliskuuta","huhtikuuta","toukokuuta","kesäkuuta","heinäkuuta","elokuuta","syyskuuta","lokakuuta","marraskuuta","joulukuuta"];
+function fmtPeriod(p){ if(!p) return ""; return p.replace(/(\d+)\.\s*([a-zäö]+)\s+(\d{4})/gi,(m,d,mo,y)=>{const i=MONTHS.indexOf(mo.toLowerCase());return i<0?m:`${d}.${i+1}.${y}`}).replace(/\s*-\s*/," – "); }
+async function readPdf(file){
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const pdf=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  let text="";
+  for(let i=1;i<=pdf.numPages;i++){ const c=await (await pdf.getPage(i)).getTextContent(); text+=c.items.map(t=>t.str).join(" ")+" "; }
+  text=text.replace(/\s+/g," ");
+  if(!text.trim()) throw new Error("tyhjä");
+  const name=(text.match(/Käyttäjä:\s*(.+?)\s+Myynti välillä/)||[])[1];
+  const period=(text.match(/Myynti välillä:\s*(.+?)\s+Ladattu/)||[])[1];
+  const tot=grab(text,"Yhteensä");
+  if(!name||tot.length<3||!renterFor(name.trim())){
+    const title=(text.match(/(Kassaraportti|Myyntiraportti(?: \([^)]*\))?|Kassa[a-zäö]*raportti)/i)||[])[1]||"Raportti";
+    const per=period||(text.match(/(\d{1,2}\.\s*[a-zäö]+\s+\d{4}\s*-\s*\d{1,2}\.\s*[a-zäö]+\s+\d{4}|\d{1,2}\.\d{1,2}\.\d{4}\s*[-–]\s*\d{1,2}\.\d{1,2}\.\d{4})/i)||[])[1];
+    return {kind:"tapio", bytes, fileName:file.name, title:title.trim(), user:name?name.trim():"", period:fmtPeriod(per)};
+  }
+  let [s,p,t]=tot;
+  if(Math.abs(s+p-t)>0.02){ const so=[...tot].slice(0,3).sort((a,b)=>b-a); t=so[0]; [s,p]=[so[1],so[2]]; }
+  return {kind:"renter", bytes, fileName:file.name, timma:name.trim(), period:fmtPeriod(period), services:s, products:p};
+}
+async function handleFiles(files){
+  const st=document.getElementById("status"); st.className="status"; st.textContent="Luetaan raportteja…";
+  const got=[], extra=[], bad=[];
+  for(const f of files){ try{ const r=await readPdf(f); (r.kind==="renter"?got:extra).push(r); }catch(e){ bad.push(f.name); } }
+  if(got.length||extra.length){ state={period:(got[0]||extra[0]).period, reports:got, extras:extra}; for(const k in status) delete status[k]; }
+  st.className=bad.length?"status err":"status";
+  st.textContent=((got.length?`Luettu ${got.length} vuokralaisen raporttia, ${state.period}. `:"")+(extra.length?`Kassaraportteja ${extra.length}. `:"")+(bad.length?`Näitä ei voitu lukea: ${bad.join(", ")}.`:""))||"Ei luettavia raportteja.";
+  render();
+}
+
+/* ---------- dates, names, statement PDF ---------- */
+function periodMonth(){ const m=(state.period||"").split(" – ").pop().match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); const d=new Date(); return m?{m:+m[2],y:+m[3]}:{m:d.getMonth()+1,y:d.getFullYear()}; }
+function monthTag(){ const p=periodMonth(); return `${p.y}-${String(p.m).padStart(2,"0")}`; }
+function statementDate(){ const p=periodMonth(); const m=p.m===12?1:p.m+1, y=p.m===12?p.y+1:p.y; return `1.${m}.${y}`; }
+function kk(){ const MN=["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"], p=periodMonth(); return `${MN[p.m-1]} ${p.y}`; }
+function firstName(n){ return (n||"").split("/")[0].replace(/^\s*(Tmi|T:mi|Toiminimi)\s+/i,"").trim().split(/\s+/)[0]||""; }
+function safe(s){ return String(s).split("/")[0].trim().replace(/[^\wäöåÄÖÅ-]+/g,"_"); }
+function pdfName(i){ const r=state.reports[i], w=renterFor(r.timma); return `Laskelma_${safe(w?w.name:r.timma)}_${monthTag()}.pdf`; }
+function timmaName(i){ return pdfName(i).replace(/^Laskelma_/,"Timma_myyntiraportti_"); }
+function buildPdf(i){
+  const r=state.reports[i], c=calc(r.services,r.products,r.timma), R=rulesFor(r.timma), who=renterFor(r.timma), S=cfg.sender;
+  const doc=new jspdf.jsPDF({unit:"mm",format:"a4"});
+  doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("Laskelma",20,25);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("Päiväys "+statementDate(),190,25,{align:"right"});
+  let y=40; [S.name,S.addr,S.city,S.ytun?"Y-tunnus "+S.ytun:""].filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
+  doc.setFont("helvetica","bold"); doc.text("Ajalta",130,40); doc.setFont("helvetica","normal"); doc.text(state.period||"",130,45);
+  y=70; const rl=who?[who.name,who.ytun?"Y-tunnus "+who.ytun:"",who.iban||""]:[r.timma];
+  rl.filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
+  y=100; const cols=[115,150,185];
+  doc.setFont("helvetica","bold"); doc.setFontSize(9);
+  ["Alv 0 %","Alv "+num(R.alv)+" %","Yht."].forEach((h,j)=>doc.text(h,cols[j],y,{align:"right"}));
+  doc.setLineWidth(0.3); doc.line(20,y+2,190,y+2); y+=9; doc.setFontSize(10);
+  const rows=[["Palvelumyynti",c.services],["Tuotemyynti",c.products],
+    [`Vuokra ${num(R.p1)} % (${num(R.cut)} € asti)`,c.rentLow],[`Vuokra ${num(R.p2)} % (yli ${num(R.cut)} €)`,c.rentHigh],
+    ["Vuokra yhteensä",c.rent,"b"],[`Provisio ${num(R.prov)} % tuotemyynnistä`,c.prov,"b"]];
+  rows.forEach(([l,a,b])=>{ doc.setFont("helvetica",b?"bold":"normal"); doc.text(l,20,y); a.forEach((v,j)=>doc.text(num(v),cols[j],y,{align:"right"})); y+=7; });
+  doc.setLineWidth(0.6); doc.line(20,y-3,190,y-3); y+=3;
+  doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text("Tilitetään",20,y); c.pay.forEach((v,j)=>doc.text(num(v),cols[j],y,{align:"right"}));
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110);
+  doc.text("Tilitetään = palvelumyynti + provisio - vuokra. Summat euroina.",20,y+12);
+  return new Uint8Array(doc.output("arraybuffer"));
+}
+
+/* ---------- messages (same content as the PC sending package) ---------- */
+// Card id "r<i>" is renter i, "t" is the bookkeeper (cash report + all statements + all renters' reports).
+function message(id){
+  const sign=cfg.mail.sign||cfg.sender.name;
+  if(id==="t") return {to:(cfg.mail.cc||"").trim(), cc:"", subject:`Hemman raportit ja laskelmat ${kk()}`,
+    body:`Hei${cfg.mail.ccName?" "+cfg.mail.ccName:""},\n\ntässä Hemman raportit ja laskelmat ${kk()}.\n\nt. ${sign}`};
+  const i=+id.slice(1), r=state.reports[i], w=renterFor(r.timma), fn=firstName(w?w.name:r.timma);
+  return {to:(w&&w.email)||"", cc:((w&&w.cc)||"").split(/[;,\s]+/).filter(Boolean).join(","),
+    subject:`Vuokratuolin laskelma ${state.period}`,
+    body:`Hei${fn?" "+fn:""},\n\nliitteenä vuokratuolin laskelma ja Timman myyntiraporttisi ajalta ${state.period}.\n\nt. ${sign}`};
+}
+function attachments(id){
+  if(id==="t"){
+    const out=state.extras.map(x=>({name:"Kassaraportti_"+monthTag()+"_"+x.fileName.replace(/[^\w.-]+/g,"_").replace(/(\.pdf)?$/i,".pdf"), bytes:x.bytes}));
+    state.reports.forEach((r,j)=>{ out.push({name:pdfName(j), bytes:buildPdf(j)}); out.push({name:timmaName(j), bytes:r.bytes}); });
+    return out;
+  }
+  const i=+id.slice(1);
+  return [{name:pdfName(i), bytes:buildPdf(i)}, {name:timmaName(i), bytes:state.reports[i].bytes}];
+}
+function b64(bytes){ let s=""; const CH=0x8000; for(let i=0;i<bytes.length;i+=CH) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH)); return btoa(s); }
+function cardIds(){ return [...state.reports.map((_,i)=>"r"+i), "t"]; }
+function packed(id, test){
+  const m=message(id), files=attachments(id).map(a=>({name:a.name, b64:b64(a.bytes)}));
+  if(!test) return {id, to:m.to, cc:m.cc, subject:m.subject, body:m.body, files};
+  return {id, to:cfg.acct.test||cfg.mail.test||cfg.acct.user, cc:"", subject:"[TESTI] "+m.subject,
+    body:`Oikeasti menisi: ${m.to}${m.cc?" (kopio "+m.cc+")":""}\n\n`+m.body, files};
+}
+
+/* ---------- sending: native bridge ---------- */
+function setStatus(id,text,cls){ status[id]={text,cls}; const el=document.getElementById("st-"+id); if(el){ el.textContent=text; el.className="chip "+(cls||""); el.hidden=false; } }
+function sentLog(){ try{ return JSON.parse(localStorage.getItem("hemma-sent-"+monthTag()))||null; }catch(e){ return null; } }
+function runSend(test){
+  const note=document.getElementById("sendnote");
+  if(!A){ note.className="note err"; note.textContent="Lähetys toimii vain Hemma-sovelluksessa."; return; }
+  if(!A.hasPassword()){ note.className="note err"; note.textContent="Tallenna ensin sähköpostitilin salasana (Sähköpostitili alempana)."; document.getElementById("acctdet").open=true; return; }
+  const ids=cardIds().filter(id=>message(id).to);
+  const missing=cardIds().filter(id=>!message(id).to);
+  if(!ids.length){ note.className="note err"; note.textContent="Ei lähetettävää. Tarkista sähköpostiosoitteet."; return; }
+  busy=true; updateSendButtons();
+  note.className="note"; note.textContent=(test?"Lähetetään testit osoitteeseen "+(cfg.acct.test||cfg.acct.user):"Lähetetään")+"…"+(missing.length?" Ilman osoitetta jää pois "+missing.length+" kpl.":"");
+  ids.forEach(id=>setStatus(id, test?"Testi jonossa":"Jonossa", ""));
+  window.__mode=test?"test":"real";
+  // Give the page a moment to paint before the (synchronous) PDF packing.
+  setTimeout(()=>{ try{ A.sendAll(JSON.stringify({fromName:cfg.mail.from||"", messages:ids.map(id=>packed(id,test))})); }catch(e){ busy=false; updateSendButtons(); note.className="note err"; note.textContent="Lähetys ei käynnistynyt: "+e.message; } },50);
+}
+window.hemmaSendResult=(id,ok,text)=>{ const t=window.__mode==="test"; setStatus(id, ok?(t?"Testi lähetetty":"Lähetetty"):"Virhe: "+text, ok?"good":"bad"); };
+window.hemmaSendDone=(okCount,failCount)=>{
+  window.__saved="";
+  if(window.__mode!=="test" && okCount){ try{ const r=saveToFolder(attachments("t").map(a=>({name:a.name,b64:b64(a.bytes)})), false); if(r&&r[0]!=="!") window.__saved=r; }catch(e){} }
+  busy=false; const t=window.__mode==="test", note=document.getElementById("sendnote");
+  note.className=failCount?"note err":"note";
+  note.textContent = failCount ? `${okCount} lähti, ${failCount} epäonnistui. Korjaa ja paina uudelleen; jo lähteneet lähtevät silloin uudestaan.`
+    : t ? `Testit lähetetty (${okCount}). Tarkista ne sähköpostistasi ja paina sitten Lähetä kaikki.` : `Kaikki ${okCount} viestiä lähetetty. Laskelmat ja raportit tallennettiin kansioon ${window.__saved||folderBase()}.`;
+  if(!t && okCount && !failCount){
+    try{ localStorage.setItem("hemma-sent-"+monthTag(), JSON.stringify({at:new Date().toLocaleString("fi-FI"), n:okCount})); }catch(e){}
+  }
+
+  updateSendButtons();
+};
+function share(id){
+  const m=message(id), files=attachments(id).map(a=>({name:a.name, b64:b64(a.bytes)}));
+  const r=saveToFolder(files, true);
+  if(r[0]==="!") setStatus(id,"Tallennus epäonnistui: "+r.slice(1),"bad"); else setStatus(id,"Tallennettu kansioon","");
+}
+
+/* ---------- rendering ---------- */
+function line(l,a,cls=""){ return `<tr class="${cls}"><td>${esc(l)}</td><td>${num(a[0])}</td><td>${num(a[2])}</td></tr>`; }
+function chip(id){ const s=status[id]; return `<span class="chip ${s?esc(s.cls||""):""}" id="st-${id}" ${s?"":"hidden"}>${s?esc(s.text):""}</span>`; }
+function render(){
+  const openD=new Set([...document.querySelectorAll("#cards details[open]")].map(d=>d.dataset.d));
+  _render(); document.querySelectorAll("#cards details[data-d]").forEach(d=>{ if(openD.has(d.dataset.d)) d.open=true; });
+  updateSendButtons();
+}
+function _render(){
+  const cards=document.getElementById("cards"), tot=document.getElementById("totals"), has=state.reports.length||state.extras.length;
+  document.getElementById("sendsec").hidden=!has;
+  if(!has){ tot.hidden=true; cards.innerHTML=`<p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p>`; return; }
+  let tPay=0, tRent=0;
+  const html=state.reports.map((r,i)=>{
+    const id="r"+i, c=calc(r.services,r.products,r.timma), w=renterFor(r.timma), R=rulesFor(r.timma), m=message(id);
+    tPay+=c.pay[2]; tRent+=c.rent[2];
+    return `<article class="card">
+      <div class="cardhead">
+        <div><b>${esc(w?w.name:r.timma)}</b><span>${esc(m.to||"Sähköposti puuttuu")}${m.cc?" · kopio "+esc(m.cc):""}</span></div>
+        <div class="amount"><small>Tilitetään</small><strong>${eur(c.pay[2])}</strong></div>
+      </div>
+      ${!w?`<span class="chip warn">Ei vuokralaistiedoissa</span>`:""}${chip(id)}
+      <details data-d="${id}">
+        <summary>Laskelma ja liitteet</summary>
+        <div style="display:grid;gap:10px">
+          <div class="grid2">
+            <label>Palvelut (sis. alv)<input id="sv-${i}" data-i="${i}" data-k="services" inputmode="decimal" value="${num(r.services).replace(/\s/g,"")}"></label>
+            <label>Tuotteet (sis. alv)<input id="pr-${i}" data-i="${i}" data-k="products" inputmode="decimal" value="${num(r.products).replace(/\s/g,"")}"></label>
+          </div>
+          <div style="overflow-x:auto"><table><thead><tr><th></th><th>Alv 0 %</th><th>Yht.</th></tr></thead><tbody>
+            ${line("Palvelumyynti",c.services)}${line("Tuotemyynti",c.products)}
+            ${line(`Vuokra ${num(R.p1)} % (${num(R.cut)} € asti)`,c.rentLow)}${line(`Vuokra ${num(R.p2)} % (yli ${num(R.cut)} €)`,c.rentHigh)}
+            ${line("Vuokra yhteensä",c.rent,"sub")}${line(`Provisio ${num(R.prov)} %`,c.prov,"sub")}${line("Tilitetään",c.pay,"total")}
+          </tbody></table></div>
+          <ul class="files"><li>${esc(pdfName(i))}</li><li>${esc(timmaName(i))}</li></ul>
+          <button type="button" class="ghost small" data-share="${id}">Tallenna liitteet kansioon</button>
+        </div>
+      </details>
+    </article>`;
+  });
+  const t=message("t"), nAtt=state.extras.length+state.reports.length*2;
+  html.push(`<article class="card">
+    <div class="cardhead"><div><b>Kirjanpito</b><span>${esc(t.to||"Osoite puuttuu")}</span></div>
+    <div class="amount"><small>Liitteitä</small><strong style="color:var(--ink)">${nAtt}</strong></div></div>
+    ${state.extras.length?"":`<span class="chip warn">Kassaraportti puuttuu</span>`}${chip("t")}
+    <details data-d="t"><summary>Liitteet</summary><div style="display:grid;gap:10px"><ul class="files">${state.extras.map(x=>`<li>${esc(x.title)} · ${esc(x.fileName)}</li>`).join("")}${state.reports.map((r,j)=>`<li>${esc(pdfName(j))}</li><li>${esc(timmaName(j))}</li>`).join("")}</ul>
+    <button type="button" class="ghost small" data-share="t">Tallenna liitteet kansioon</button></div></details>
+  </article>`);
+  cards.innerHTML=html.join("");
+  tot.hidden=!state.reports.length;
+  tot.innerHTML=`<span>${esc(state.period)}</span><span>Vuokrat <b>${eur(tRent)}</b> · Tilitykset <b>${eur(tPay)}</b></span>`;
+}
+let armed=null;
+function updateSendButtons(){
+  const t=document.getElementById("test"), s=document.getElementById("sendall"), info=document.getElementById("acctinfo"), al=document.getElementById("already");
+  t.disabled=s.disabled=busy;
+  const has=A&&A.hasPassword();
+  info.textContent = !A ? "Lähetys toimii vain Hemma-sovelluksessa." : has ? `Lähettäjä ${cfg.acct.user}. Testi menee osoitteeseen ${cfg.acct.test||cfg.acct.user}.` : "Sähköpostitilin salasana puuttuu. Lisää se kohdassa Sähköpostitili.";
+  const log=sentLog(); al.hidden=!log; if(log) al.textContent=`${kk()} on jo lähetetty ${log.at}. Lähetä kaikki pyytää vahvistuksen.`;
+  if(!armed) s.textContent="Lähetä kaikki", s.classList.remove("danger");
+}
+
+/* ---------- settings ---------- */
+function bindSettings(){
+  const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"],"m-ccName":["mail","ccName"],"m-from":["mail","from"],"a-user":["acct","user"],"a-host":["acct","host"],"a-port":["acct","port"],"a-test":["acct","test"]};
+  for(const [id,[g,k]] of Object.entries(map)){ const el=document.getElementById(id); el.value=g==="rules"?String(cfg[g][k]).replace(".",","):(cfg[g][k]??"");
+    el.oninput=()=>{ if(g==="rules"){ const v=pnum(el.value); if(isNaN(v)) return; cfg[g][k]=v; } else cfg[g][k]=el.value.trim(); save(); render(); }; }
+  renderRenters();
+}
+function renderRenters(){
+  const f=(i,k,l,extra="")=>`<label>${l}<input id="r${k}-${i}" data-r="${i}" data-k="${k}" value="${esc(cfg.renters[i][k]??"")}" ${extra}></label>`;
+  document.getElementById("renters").innerHTML=cfg.renters.map((r,i)=>`<div class="renter">
+    <div class="grid2">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Kopio (esim. kirjanpitäjä)",'placeholder="ei kopiota"')}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
+    <details><summary>Omat säännöt</summary><div class="grid2">${f(i,"cut","Oma raja €",`inputmode="decimal" placeholder="${esc(cfg.rules.cut)}"`)}${f(i,"p1","Vuokra % rajaan",`inputmode="decimal" placeholder="${esc(cfg.rules.p1)}"`)}${f(i,"p2","Vuokra % yli",`inputmode="decimal" placeholder="${esc(cfg.rules.p2)}"`)}${f(i,"prov","Provisio %",`inputmode="decimal" placeholder="${esc(cfg.rules.prov)}"`)}</div></details>
+  </div>`).join("");
+}
+function saveAccount(){
+  const n=document.getElementById("a-note"), p=document.getElementById("a-pass");
+  if(!A){ n.className="note err"; n.textContent="Tili tallentuu vain Hemma-sovelluksessa."; return; }
+  A.setAccount(cfg.acct.user, p.value, cfg.acct.host, String(cfg.acct.port));
+  p.value=""; p.placeholder=A.hasPassword()?"tallennettu":"ei tallennettu";
+  n.className="note"; n.textContent=A.hasPassword()?"Tili tallennettu. Kokeile Testaa-napilla.":"Tili tallennettu ilman salasanaa.";
+  updateSendButtons();
+}
+
+/* ---------- events ---------- */
+const file=document.getElementById("file");
+document.getElementById("pick").onclick=()=>file.click();
+file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.value=""; };
+const cardsEl=document.getElementById("cards");
+cardsEl.addEventListener("click",e=>{ const s=e.target.closest("[data-share]"); if(s) share(s.dataset.share); });
+cardsEl.addEventListener("change",e=>{ const t=e.target; if(!t.dataset.k) return; const v=pnum(t.value); if(isNaN(v)) return; state.reports[+t.dataset.i][t.dataset.k]=v; render(); });
+document.getElementById("renters").addEventListener("input",e=>{ const t=e.target; if(!t.dataset.k) return; cfg.renters[+t.dataset.r][t.dataset.k]=t.value; save(); render(); importInfo(); });
+document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
+{ const b=document.getElementById("reset"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista palautus"; a=setTimeout(()=>{a=null;b.textContent="Palauta oletukset";},4000); return; } clearTimeout(a); a=null; b.textContent="Palauta oletukset"; const acct=cfg.acct; cfg=JSON.parse(JSON.stringify(DEFAULTS)); cfg.acct=acct; save(); bindSettings(); render(); }; }
+{ const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Valitse uudet raportit."; document.getElementById("sendnote").textContent=""; render(); }; }
+document.getElementById("test").onclick=()=>runSend(true);
+document.getElementById("sendall").onclick=()=>{
+  const s=document.getElementById("sendall");
+  if(!armed){ const log=sentLog(); s.textContent=log?"Jo lähetetty! Paina uudelleen lähettääksesi silti":`Vahvista: lähetä ${cardIds().filter(id=>message(id).to).length} viestiä`; s.classList.add("danger");
+    armed=setTimeout(()=>{ armed=null; updateSendButtons(); },5000); return; }
+  clearTimeout(armed); armed=null; runSend(false);
+};
+document.getElementById("a-save").onclick=saveAccount;
+document.getElementById("a-clear").onclick=()=>{ if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
+cfg=load();
+if(A){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(acc.user) cfg.acct={...cfg.acct,...acc}; }catch(e){} document.getElementById("a-pass").placeholder=A.hasPassword()?"tallennettu":"ei tallennettu"; }
+function importInfo(){ document.getElementById("importinfo").textContent = cfg.renters.length ? `Vuokralaisia ${cfg.renters.length}: ${cfg.renters.map(r=>firstName(r.name)||r.timma).join(", ")}. Kirjanpito ${cfg.mail.cc||"puuttuu"}.` : "Vuokralaisia ei ole vielä. Tuo asetustiedosto hemma-asetukset.json tai lisää vuokralaiset alempana käsin."; }
+document.getElementById("importbtn").onclick=()=>document.getElementById("importfile").click();
+document.getElementById("importfile").onchange=async e=>{ const f=e.target.files[0], n=document.getElementById("importnote"); e.target.value=""; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(!j.rules||!Array.isArray(j.renters)) throw new Error("ei asetustiedosto");
+    cfg={...cfg, rules:{...DEFAULTS.rules,...j.rules}, sender:{...DEFAULTS.sender,...(j.sender||{})}, renters:j.renters, mail:{...DEFAULTS.mail,...(j.mail||{})}, files:{...DEFAULTS.files,...(cfg.files||{}),...(j.files||{})}};
+    if(j.acct) cfg.acct={...cfg.acct,...j.acct};
+    save(); if(A&&cfg.acct.user) A.setAccount(cfg.acct.user,"",cfg.acct.host,String(cfg.acct.port)); bindSettings(); render(); importInfo(); showFolder(); n.className="note"; n.textContent="Asetukset tuotu."+(A&&!A.hasPassword()?" Lisää vielä sähköpostin salasana kohdassa Sähköpostitili.":""); }
+  catch(err){ n.className="note err"; n.textContent="Tiedostoa ei voitu lukea: "+err.message; } };
+document.getElementById("exportbtn").onclick=async()=>{ const n=document.getElementById("importnote");
+  if(!H){ n.className="note err"; n.textContent="Vienti toimii vain Hemma-sovelluksessa."; return; }
+  const out={...cfg, acct:{user:cfg.acct.user, host:cfg.acct.host, port:cfg.acct.port, test:cfg.acct.test}};
+  const p=await H.exportConfig(JSON.stringify(out,null,2)); if(p){ n.className="note"; n.textContent="Asetukset tallennettu: "+p; } };
+document.getElementById("folderpick").onclick=async()=>{ if(!H) return; const p=await H.pickFolder(folderBase()); if(p){ cfg.files.folder=p; save(); showFolder(); } };
+document.getElementById("folderopen").onclick=()=>{ if(A) A.openFolder(cfg.files.folder||"",""); };
+document.getElementById("openfolder").onclick=()=>{ if(A) A.openFolder(cfg.files.folder||"", state.reports.length||state.extras.length?monthTag():""); };
+document.getElementById("saveall").onclick=()=>{ const note=document.getElementById("sendnote");
+  try{ const files=attachments("t").map(a=>({name:a.name,b64:b64(a.bytes)})); const r=saveToFolder(files,true);
+    if(r[0]==="!"){ note.className="note err"; note.textContent="Tallennus epäonnistui: "+r.slice(1); } else { note.className="note"; note.textContent=`Tallennettu ${files.length} tiedostoa kansioon ${r}.`; } }
+  catch(e){ note.className="note err"; note.textContent="Tallennus epäonnistui: "+e.message; } };
+// Drag and drop PDFs anywhere on the window.
+addEventListener("dragover",e=>{ e.preventDefault(); });
+addEventListener("drop",e=>{ e.preventDefault(); const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/\.pdf$/i.test(f.name)); if(fs.length) handleFiles(fs); });
+cfg.files=cfg.files||{folder:""}; cfg.mail={...DEFAULTS.mail,...cfg.mail};
+if(A && cfg.acct.user){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(!acc.user) A.setAccount(cfg.acct.user,"",cfg.acct.host,String(cfg.acct.port)); }catch(e){} }
+if(cfg.renters.length) save(); bindSettings(); render(); importInfo(); showFolder();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+Hemman vuokratuolilaskuri Windowsille
+
+ASENNUS
+1. Pura zip-tiedosto (hiiren oikea > Pura kaikki).
+2. Kaksoisnapsauta Asenna.cmd. Kuvake "Hemman vuokratuolilaskuri" tulee työpöydälle ja Käynnistä-valikkoon.
+   Jos Windows sanoo "Windows suojasi tietokonettasi": valitse Lisätietoja > Suorita silti.
+
+KÄYTTÖ
+1. Valitse (tai vedä ikkunaan) kuun Timma-raportit: vuokralaisten myyntiraportit ja kassaraportti.
+2. Tarkista laskelmat.
+3. Testaa (kaikki minulle) > tarkista testiviestit > Lähetä kaikki (paina kahdesti).
+Lähetetyt laskelmat tallentuvat Tallennuskansioon, jokainen kuukausi omaan alikansioonsa.
+
+ASETUKSET (kaikki muutettavissa sovelluksessa)
+- Sähköpostitili: lähettäjä, sovelluskohtainen salasana, postipalvelin, portti, testiosoite
+- Viestit: kirjanpidon osoite ja tervehdys, allekirjoitus, lähettäjän nimi
+- Laskusäännöt: alv, raja, vuokraprosentit, provisio
+- Liike: nimi, osoite, Y-tunnus
+- Vuokralaiset: nimi Timmassa, nimi, sähköposti, kopio, Y-tunnus, tilinumero, omat säännöt
+- Tallennuskansio
+
+TOISELLE KONEELLE
+Sovelluksessa: Asetukset > Vie asetukset toiselle koneelle. Laita syntynyt hemma-asetukset.json
+tämän zipin purettuun kansioon (Asenna.cmd:n viereen) ja asenna. Salasana ei siirry: kirjoita se
+toisella koneella kohtaan Sähköpostitili.
+
+Asetukset ovat tiedostossa %APPDATA%\HemmaLaskuri\asetukset.json ja salasana salattuna
+tiedostossa tili.json (avautuu vain samalla Windows-käyttäjällä).
+Edellinen Laheta.cmd-ohjelman salasana otetaan käyttöön automaattisesti, jos se löytyy.
+Poisto: Poista.cmd.
