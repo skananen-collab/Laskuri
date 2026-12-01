@@ -88,6 +88,10 @@ textarea{resize:vertical;line-height:1.4}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .check{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--ink)}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;display:grid;gap:6px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop b{font-size:1.1rem}
+.drop span{color:var(--muted);font-size:.9rem}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);background:var(--accent-soft);outline:none}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -99,17 +103,21 @@ body.lock{overflow:hidden}
 <div class="wrap">
   <header class="top">
     <div><h1>Hemman laskuri</h1>
-    <p class="lead">Valitse tai vedä tähän kuun Timma-raportit, tarkista laskelmat ja lähetä.</p>
+    <p class="lead">Lataa kuun Timma-raportit, tarkista laskelmat ja lähetä.</p>
     </div>
     <button type="button" class="gear" id="gear" title="Asetukset" aria-label="Asetukset"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Asetukset</span></button>
   </header>
 
   <div id="mainview" class="view">
   <section class="panel">
-    <h2>1. Timma-raportit</h2>
-    <button type="button" class="wide" id="pick">Valitse raportit</button>
+    <h2>1. Lataa Timma-raportit</h2>
+    <div class="drop" id="pick" role="button" tabindex="0">
+      <b>Pudota PDF:t tähän tai valitse tiedostot</b>
+      <span>Vuokralaisten myyntiraportit ja kassaraportti, kerralla tai yksitellen. Kassaraportti erotellaan automaattisesti. Saman vuokralaisen uusi raportti korvaa vanhan.</span>
+    </div>
     <input type="file" id="file" accept="application/pdf" multiple hidden>
-    <div class="status" id="status">Valitse kaikki kuun raportit kerralla: vuokralaisten myyntiraportit ja kassaraportti. Kassaraportti tunnistetaan itse.</div>
+    <div class="status" id="status">Ei vielä raportteja. Laskelmat näkyvät, kun lataat raportit.</div>
+    <ul class="files" id="loaded" hidden></ul>
     <div id="totals" class="totals" hidden></div>
   </section>
 
@@ -238,7 +246,7 @@ body.lock{overflow:hidden}
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.4</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.5</p>
 </div>
 
 <!--LIBS-->
@@ -323,10 +331,28 @@ async function handleFiles(files){
   const st=document.getElementById("status"); st.className="status"; st.textContent="Luetaan raportteja…";
   const got=[], extra=[], bad=[];
   for(const f of files){ try{ const r=await readPdf(f); (r.kind==="renter"?got:extra).push(r); }catch(e){ bad.push(f.name); } }
-  if(got.length||extra.length){ state={period:(got[0]||extra[0]).period, reports:got, extras:extra}; for(const k in status) delete status[k]; }
+  const msgs=[];
+  if(got.length||extra.length){
+    const per=(got[0]||extra[0]).period, had=state.reports.length||state.extras.length;
+    if(had && per && state.period && per!==state.period){ state={period:per, reports:[], extras:[]}; msgs.push(`Uusi jakso ${per}: aiemmat raportit poistettiin.`); }
+    if(!state.period) state.period=per;
+    let added=0, replaced=0;
+    for(const r of got){ const k=state.reports.findIndex(x=>norm(x.timma)===norm(r.timma)); if(k>=0){ state.reports[k]=r; replaced++; } else { state.reports.push(r); added++; } }
+    for(const x of extra){ const k=state.extras.findIndex(y=>norm(y.title)===norm(x.title)); if(k>=0){ state.extras[k]=x; replaced++; } else { state.extras.push(x); added++; } }
+    for(const k in status) delete status[k];
+    msgs.push([added?`Lisätty ${added} raporttia.`:"", replaced?`Korvattu ${replaced} aiempaa raporttia uudella.`:""].filter(Boolean).join(" "));
+  }
+  if(bad.length) msgs.push(`Näitä ei voitu lukea: ${bad.join(", ")}.`);
   st.className=bad.length?"status err":"status";
-  st.textContent=((got.length?`Luettu ${got.length} vuokralaisen raporttia, ${state.period}. `:"")+(extra.length?`Kassaraportteja ${extra.length}. `:"")+(bad.length?`Näitä ei voitu lukea: ${bad.join(", ")}.`:""))||"Ei luettavia raportteja.";
-  render();
+  st.textContent=msgs.join(" ")||"Ei luettavia raportteja.";
+  showLoaded(); render();
+}
+function showLoaded(){
+  const ul=document.getElementById("loaded"), n=state.reports.length+state.extras.length; ul.hidden=!n;
+  const names=state.reports.map(r=>{ const w=renterFor(r.timma); return w?w.name:r.timma; });
+  ul.innerHTML=n?`<li>Ladattu ${esc(state.period)}: ${state.reports.length} vuokralaisen raporttia${names.length?" ("+names.map(esc).join(", ")+")":""}, kassaraportti ${state.extras.length?"✓":"puuttuu"}.</li>`:"";
+  const miss=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma)));
+  if(n&&miss.length) ul.innerHTML+=`<li>Puuttuu vielä: ${miss.map(w=>esc(w.name||w.timma)).join(", ")}. Voit lisätä ne erikseen.</li>`;
 }
 
 /* ---------- dates, names, statement PDF ---------- */
@@ -523,7 +549,7 @@ function saveAccount(){
 
 /* ---------- events ---------- */
 const file=document.getElementById("file");
-document.getElementById("pick").onclick=()=>file.click();
+{ const pk=document.getElementById("pick"); pk.onclick=()=>file.click(); pk.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); file.click(); } }; }
 file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.value=""; };
 const cardsEl=document.getElementById("cards");
 cardsEl.addEventListener("click",e=>{ const s=e.target.closest("[data-share]"); if(s) share(s.dataset.share); });
@@ -533,7 +559,7 @@ document.getElementById("renters").addEventListener("input",e=>{ const t=e.targe
 document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",addr:"",city:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
 document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cfg.sender={...DEFAULTS.sender}; bindSettings(); render(); };
 document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
-{ const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Valitse uudet raportit."; document.getElementById("sendnote").textContent=""; render(); }; }
+{ const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Lataa uudet raportit."; showLoaded(); document.getElementById("sendnote").textContent=""; render(); }; }
 document.getElementById("test").onclick=()=>runSend(true);
 document.getElementById("sendall").onclick=()=>{
   const s=document.getElementById("sendall");
@@ -564,8 +590,9 @@ document.getElementById("saveall").onclick=()=>{ const note=document.getElementB
     if(r[0]==="!"){ note.className="note err"; note.textContent="Tallennus epäonnistui: "+r.slice(1); } else { note.className="note"; note.textContent=`Tallennettu ${files.length} tiedostoa kansioon ${r}.`; } }
   catch(e){ note.className="note err"; note.textContent="Tallennus epäonnistui: "+e.message; } };
 // Drag and drop PDFs anywhere on the window.
-addEventListener("dragover",e=>{ e.preventDefault(); });
-addEventListener("drop",e=>{ e.preventDefault(); const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/\.pdf$/i.test(f.name)); if(fs.length) handleFiles(fs); });
+addEventListener("dragover",e=>{ e.preventDefault(); document.getElementById("pick").classList.add("over"); });
+addEventListener("dragleave",e=>{ if(!e.relatedTarget) document.getElementById("pick").classList.remove("over"); });
+addEventListener("drop",e=>{ e.preventDefault(); document.getElementById("pick").classList.remove("over"); const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/\.pdf$/i.test(f.name)); if(fs.length) handleFiles(fs); });
 cfg.files=cfg.files||{folder:""}; cfg.mail={...DEFAULTS.mail,...cfg.mail};
 if(A && cfg.acct.user){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(!acc.user) A.setAccount(cfg.acct.user,"",cfg.acct.host,String(cfg.acct.port)); }catch(e){} }
 function setTab(t){ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t)); document.querySelectorAll(".pane").forEach(p=>p.hidden=p.dataset.pane!==t); document.querySelector(".modalbody").scrollTop=0; }
