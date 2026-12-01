@@ -1,0 +1,37 @@
+name: Android-sovellus
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Allekirjoitusavain
+        env:
+          KS: ${{ secrets.HEMMA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/hemma.jks"; echo "Tallennettu avain";
+          else keytool -genkeypair -keystore "$RUNNER_TEMP/hemma.jks" -storepass hemmalaskuri -keypass hemmalaskuri -alias hemma -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Hemma laskuri, C=FI"; echo "Uusi avain"; fi
+          echo "HEMMA_KEYSTORE=$RUNNER_TEMP/hemma.jks" >> "$GITHUB_ENV"
+      - name: Rakenna APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../HemmaLaskuri.apk
+      - name: Julkaise latauslinkki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "android-${{ github.run_number }}" HemmaLaskuri.apk --repo "${{ github.repository }}" --title "Hemma laskuri Android ${{ github.run_number }}" --notes "Avaa HemmaLaskuri.apk puhelimella ja asenna." --latest
