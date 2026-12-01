@@ -20,7 +20,7 @@ ASETUKSET (kaikki muutettavissa sovelluksessa)
 - Tallennuskansio
 
 TOISELLE KONEELLE
-Sovelluksessa: Asetukset > Vie asetukset toiselle koneelle. Laita syntynyt hemma-asetukset.json
+Sovelluksessa: Asetukset (ratas) > Tiedostot > Vie asetukset tiedostoon. Laita syntynyt hemma-asetukset.json
 tämän zipin purettuun kansioon (Asenna.cmd:n viereen) ja asenna. Salasana ei siirry: kirjoita se
 toisella koneella kohtaan Sähköpostitili.
 
