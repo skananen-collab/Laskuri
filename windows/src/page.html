@@ -97,6 +97,13 @@ textarea{resize:vertical;line-height:1.4}
 .loadlist li:last-child{border-bottom:none}
 .loadlist b{color:var(--ink);font-weight:600}
 .loadlist span{overflow-wrap:anywhere;min-width:0}
+.pv{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.pv:hover{color:var(--accent)}
+#pvtip{position:fixed;z-index:20;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:6px;pointer-events:none}
+#pvtip canvas,#pvfull canvas{display:block;background:#fff}
+#pvfull{position:fixed;inset:0;z-index:30;background:rgba(15,22,25,.6);overflow:auto;padding:24px 16px;display:grid;justify-items:center;gap:12px;align-content:start}
+#pvfull canvas{max-width:100%;height:auto;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+#pvclose{position:fixed;top:14px;right:18px;z-index:31}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -118,7 +125,6 @@ body.lock{overflow:hidden}
     <h2>1. Lataa Timma-raportit</h2>
     <div class="drop" id="pick" role="button" tabindex="0">
       <b>Pudota PDF:t tähän tai valitse tiedostot</b>
-      <span>Vuokralaisten myyntiraportit ja kassaraportti, kerralla tai yksitellen. Kassaraportti erotellaan automaattisesti. Saman vuokralaisen uusi raportti korvaa vanhan.</span>
     </div>
     <input type="file" id="file" accept="application/pdf" multiple hidden>
     <div class="status" id="status">Ei vielä raportteja. Laskelmat näkyvät, kun lataat raportit.</div>
@@ -245,15 +251,18 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 1.7</span>
+      <span class="muted" id="dirty">Versio 1.8</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.7</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.8</p>
 </div>
 
+<div id="pvtip" hidden></div>
+<div id="pvfull" hidden></div>
+<button type="button" id="pvclose" class="small" hidden>Sulje</button>
 <!--LIBS-->
 <script>
 const DEFAULTS = {
@@ -356,12 +365,12 @@ function showLoaded(){
   const box=document.getElementById("loaded"), n=state.reports.length+state.extras.length; box.hidden=!n;
   if(!n){ box.innerHTML=""; return; }
   const wasOpen=box.querySelector("details")?.open;
-  const rows=state.reports.map((r,i)=>{ const w=renterFor(r.timma); return `<li><span><b>${esc(w?w.name:r.timma)}</b> · ${esc(r.fileName)}</span><button type="button" class="ghost small" data-rm="r${i}">Poista</button></li>`; })
-    .concat(state.extras.map((x,i)=>`<li><span><b>Kassaraportti</b> · ${esc(x.fileName)}</span><button type="button" class="ghost small" data-rm="x${i}">Poista</button></li>`));
+  const rows=state.reports.map((r,i)=>{ const w=renterFor(r.timma); return `<li><span><b>${esc(w?w.name:r.timma)}</b> · <span class="pv" data-pv="t${i}">${esc(r.fileName)}</span></span><button type="button" class="ghost small" data-rm="r${i}">Poista</button></li>`; })
+    .concat(state.extras.map((x,i)=>`<li><span><b>Kassaraportti</b> · <span class="pv" data-pv="x${i}">${esc(x.fileName)}</span></span><button type="button" class="ghost small" data-rm="x${i}">Poista</button></li>`));
   const miss=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma))).map(w=>w.name||w.timma);
   if(!state.extras.length) miss.push("kassaraportti");
   box.innerHTML=`<details${wasOpen?" open":""}><summary>Ladatut raportit (${n})</summary><ul class="loadlist">${rows.join("")}</ul></details>`+
-    (miss.length?`<p class="muted" style="margin-top:8px">Puuttuu vielä: ${miss.map(esc).join(", ")}. Voit lisätä ne erikseen.</p>`:"");
+    (miss.length?`<p class="muted" style="margin-top:8px">Puuttuu vielä: ${miss.map(esc).join(", ")}.</p>`:"");
 }
 
 /* ---------- dates, names, statement PDF ---------- */
@@ -498,7 +507,7 @@ function _render(){
             ${line(`Vuokra ${num(R.p1)} % (${num(R.cut)} € asti)`,c.rentLow)}${line(`Vuokra ${num(R.p2)} % (yli ${num(R.cut)} €)`,c.rentHigh)}
             ${line("Vuokra yhteensä",c.rent,"sub")}${line(`Provisio ${num(R.prov)} %`,c.prov,"sub")}${line("Tilitetään",c.pay,"total")}
           </tbody></table></div>
-          <ul class="files"><li>${esc(pdfName(i))}</li><li>${esc(timmaName(i))}</li></ul>
+          <ul class="files"><li><span class="pv" data-pv="c${i}">${esc(pdfName(i))}</span></li><li><span class="pv" data-pv="t${i}">${esc(timmaName(i))}</span></li></ul>
           <button type="button" class="ghost small" data-share="${id}">Tallenna liitteet kansioon</button>
         </div>
       </details>
@@ -509,7 +518,7 @@ function _render(){
     <div class="cardhead"><div><b>Kirjanpito</b><span>${esc(t.to||"Osoite puuttuu")}</span></div>
     <div class="amount"><small>Liitteitä</small><strong style="color:var(--ink)">${nAtt}</strong></div></div>
     ${state.extras.length?"":`<span class="chip warn">Kassaraportti puuttuu</span>`}${chip("t")}
-    <details data-d="t"><summary>Liitteet</summary><div style="display:grid;gap:10px"><ul class="files">${state.extras.map(x=>`<li>${esc(x.title)} · ${esc(x.fileName)}</li>`).join("")}${state.reports.map((r,j)=>`<li>${esc(pdfName(j))}</li><li>${esc(timmaName(j))}</li>`).join("")}</ul>
+    <details data-d="t"><summary>Liitteet</summary><div style="display:grid;gap:10px"><ul class="files">${state.extras.map((x,j)=>`<li><span class="pv" data-pv="x${j}">${esc(x.title)} · ${esc(x.fileName)}</span></li>`).join("")}${state.reports.map((r,j)=>`<li><span class="pv" data-pv="c${j}">${esc(pdfName(j))}</span></li><li><span class="pv" data-pv="t${j}">${esc(timmaName(j))}</span></li>`).join("")}</ul>
     <button type="button" class="ghost small" data-share="t">Tallenna liitteet kansioon</button></div></details>
   </article>`);
   cards.innerHTML=html.join("");
@@ -563,6 +572,27 @@ document.getElementById("loaded").addEventListener("click",e=>{ const b=e.target
   for(const x in status) delete status[x];
   if(!state.reports.length&&!state.extras.length){ state.period=""; document.getElementById("status").textContent="Kaikki raportit poistettu."; } else document.getElementById("status").textContent="Raportti poistettu.";
   showLoaded(); render(); });
+/* ---------- PDF preview: hover 1 s = first page, click = whole file ---------- */
+function pvBytes(k){ const i=+k.slice(1); if(k[0]==="c") return buildPdf(i); if(k[0]==="t") return state.reports[i]&&state.reports[i].bytes; return state.extras[i]&&state.extras[i].bytes; }
+async function pvRender(bytes, page, width){ const pdf=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise; const out=[];
+  for(let n=1;n<=(page?1:pdf.numPages);n++){ const pg=await pdf.getPage(n), v0=pg.getViewport({scale:1}), sc=width/v0.width, v=pg.getViewport({scale:sc*(devicePixelRatio||1)});
+    const c=document.createElement("canvas"); c.width=v.width; c.height=v.height; c.style.width=width+"px"; await pg.render({canvasContext:c.getContext("2d"),viewport:v}).promise; out.push(c); }
+  return out; }
+{ let timer=null, cur=null; const tip=document.getElementById("pvtip");
+  const hide=()=>{ clearTimeout(timer); timer=null; cur=null; tip.hidden=true; tip.innerHTML=""; };
+  document.addEventListener("mouseover",e=>{ const el=e.target.closest(".pv"); if(!el||el===cur) return; hide(); cur=el;
+    timer=setTimeout(async()=>{ try{ const b=pvBytes(el.dataset.pv); if(!b||cur!==el) return; const [c]=await pvRender(b,true,300); if(cur!==el) return;
+      tip.innerHTML=""; tip.appendChild(c); tip.hidden=false; const r=el.getBoundingClientRect(), h=c.height/(devicePixelRatio||1)+14;
+      const right=r.right+16+316<innerWidth; let top=right?r.top+r.height/2-h/2:r.bottom+8; if(!right&&top+h>innerHeight) top=r.top-h-8; top=Math.min(Math.max(8,top),innerHeight-h-8);
+      tip.style.top=top+"px"; tip.style.left=(right?r.right+16:Math.min(Math.max(8,r.left),innerWidth-320))+"px"; }catch(err){} },1000); });
+  document.addEventListener("mouseout",e=>{ const el=e.target.closest(".pv"); if(el&&!el.contains(e.relatedTarget)) hide(); });
+  const full=document.getElementById("pvfull"), close=document.getElementById("pvclose");
+  const shut=()=>{ full.hidden=true; close.hidden=true; full.innerHTML=""; document.body.classList.remove("lock"); };
+  document.addEventListener("click",async e=>{ const el=e.target.closest(".pv"); if(!el) return; e.preventDefault(); e.stopPropagation(); hide();
+    const b=pvBytes(el.dataset.pv); if(!b) return; full.innerHTML=""; full.hidden=false; close.hidden=false; document.body.classList.add("lock");
+    try{ (await pvRender(b,false,Math.min(820,innerWidth-40))).forEach(c=>full.appendChild(c)); }catch(err){ shut(); } },true);
+  close.onclick=shut; full.addEventListener("click",e=>{ if(e.target===full) shut(); });
+  addEventListener("keydown",e=>{ if(e.key==="Escape"&&!full.hidden) shut(); }); }
 { const pk=document.getElementById("pick"); pk.onclick=()=>file.click(); pk.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); file.click(); } }; }
 file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.value=""; };
 const cardsEl=document.getElementById("cards");
