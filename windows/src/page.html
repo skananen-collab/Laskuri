@@ -86,6 +86,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
 select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;width:100%;min-width:0}
 textarea{resize:vertical;line-height:1.4}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.check{display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--ink)}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -97,7 +99,7 @@ body.lock{overflow:hidden}
 <div class="wrap">
   <header class="top">
     <div><h1>Hemman laskuri</h1>
-    <p class="lead">Valitse tai vedä tähän kuun Timma-raportit, tarkista laskelmat, testaa ja lähetä.</p>
+    <p class="lead">Valitse tai vedä tähän kuun Timma-raportit, tarkista laskelmat ja lähetä.</p>
     </div>
     <button type="button" class="gear" id="gear" title="Asetukset" aria-label="Asetukset"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Asetukset</span></button>
   </header>
@@ -143,6 +145,7 @@ body.lock{overflow:hidden}
         <button type="button" class="tab" data-tab="renters">Vuokralaiset</button>
         <button type="button" class="tab" data-tab="rules">Säännöt ja liike</button>
         <button type="button" class="tab" data-tab="files">Tiedostot</button>
+        <button type="button" class="tab" data-tab="dev">Kehitys</button>
       </div>
     </div>
     <div class="modalbody">
@@ -153,7 +156,6 @@ body.lock{overflow:hidden}
           </select></label>
           <label>Lähettäjän osoite<input id="a-user" type="email" autocomplete="off"></label>
           <label>Sovelluskohtainen salasana<input id="a-pass" type="password" autocomplete="off" placeholder="ei tallennettu"></label>
-          <label>Testiviestit osoitteeseen<input id="a-test" type="email"></label>
           <label class="hostf">Postipalvelin (SMTP)<input id="a-host"></label>
           <label class="hostf">Portti<input id="a-port" inputmode="numeric"></label>
         </div>
@@ -204,6 +206,12 @@ body.lock{overflow:hidden}
         <div class="row"><button type="button" class="ghost small" id="reset">Palauta oletussäännöt</button></div>
       </div>
 
+      <div class="pane" data-pane="dev" hidden>
+        <p class="muted">Testilähetys lähettää kaikki viestit vain sinulle, otsikossa [TESTI] ja alussa rivi, kenelle viesti oikeasti menisi. Hyödyllinen, kun muutat viestejä tai sähköpostitiliä.</p>
+        <label class="check"><input type="checkbox" id="d-test"> Näytä Testaa-nappi laskurissa</label>
+        <div class="grid2"><label>Testiviestit osoitteeseen<input id="a-test" type="email"></label></div>
+      </div>
+
       <div class="pane" data-pane="files" hidden>
         <h3>Tallennuskansio</h3>
         <p class="muted">Lähetetyt laskelmat ja raportit tallentuvat tänne, jokainen kuukausi omaan alikansioonsa (esim. 2026-11).</p>
@@ -230,7 +238,7 @@ body.lock{overflow:hidden}
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.3</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.4</p>
 </div>
 
 <!--LIBS-->
@@ -476,9 +484,9 @@ function _render(){
 let armed=null;
 function updateSendButtons(){
   const t=document.getElementById("test"), s=document.getElementById("sendall"), info=document.getElementById("acctinfo"), al=document.getElementById("already");
-  t.disabled=s.disabled=busy;
+  t.disabled=s.disabled=busy; t.hidden=!(cfg.dev&&cfg.dev.showTest);
   const has=A&&A.hasPassword();
-  info.textContent = !A ? "Lähetys toimii vain Hemma-sovelluksessa." : has ? `Lähettäjä ${cfg.acct.user}. Testi menee osoitteeseen ${cfg.acct.test||cfg.acct.user}.` : "Sähköpostitilin salasana puuttuu. Lisää se Asetuksista (ratas oikealla ylhäällä) kohdasta Sähköpostitili.";
+  info.textContent = !A ? "Lähetys toimii vain Hemma-sovelluksessa." : has ? `Lähettäjä ${cfg.acct.user}.`+(cfg.dev&&cfg.dev.showTest?` Testi menee osoitteeseen ${cfg.acct.test||cfg.acct.user}.`:"") : "Sähköpostitilin salasana puuttuu. Lisää se Asetuksista (ratas oikealla ylhäällä) kohdasta Sähköpostitili.";
   const log=sentLog(); al.hidden=!log; if(log) al.textContent=`${kk()} on jo lähetetty ${log.at}. Lähetä kaikki pyytää vahvistuksen.`;
   if(!armed) s.textContent="Lähetä kaikki", s.classList.remove("danger");
 }
@@ -492,6 +500,7 @@ function bindSettings(){
   const pv=document.getElementById("a-prov"); pv.value=cfg.acct.prov||provOf(cfg.acct.host);
   pv.onchange=()=>{ const P=PROVIDERS[pv.value]; cfg.acct.prov=pv.value; if(pv.value!=="muu"){ cfg.acct.host=P.host; cfg.acct.port=P.port; } else if(provOf(cfg.acct.host)!=="muu"){ cfg.acct.host=""; }
     document.getElementById("a-host").value=cfg.acct.host; document.getElementById("a-port").value=cfg.acct.port; provUi(); };
+  cfg.dev=cfg.dev||{showTest:false}; const dt=document.getElementById("d-test"); dt.checked=!!cfg.dev.showTest; dt.onchange=()=>{ cfg.dev.showTest=dt.checked; render(); };
   provUi(); renderRenters(); importInfo(); showFolder();
 }
 function provUi(){ const k=document.getElementById("a-prov").value; document.querySelectorAll(".hostf").forEach(el=>el.hidden=k!=="muu"); document.getElementById("a-help").textContent=PROVIDERS[k].help+" Salasana tallentuu salattuna vain tälle koneelle ja tälle Windows-käyttäjälle."; }
@@ -508,7 +517,7 @@ function saveAccount(){
   if(!A){ n.className="note err"; n.textContent="Tili tallentuu vain Hemma-sovelluksessa."; return; }
   A.setAccount(cfg.acct.user, p.value, cfg.acct.host, String(cfg.acct.port));
   p.value=""; p.placeholder=A.hasPassword()?"tallennettu":"ei tallennettu";
-  n.className="note"; n.textContent=A.hasPassword()?"Tili tallennettu. Kokeile Testaa-napilla.":"Tili tallennettu ilman salasanaa.";
+  n.className="note"; n.textContent=A.hasPassword()?"Tili tallennettu.":"Tili tallennettu ilman salasanaa.";
   updateSendButtons();
 }
 
