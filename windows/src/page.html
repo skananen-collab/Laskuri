@@ -65,16 +65,26 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
 .renter:last-child{border-bottom:none}
 .totals{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
 .totals b{color:var(--ink);font-variant-numeric:tabular-nums}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.gear{background:transparent;border:1px solid var(--line);color:var(--muted);flex-direction:column;gap:2px;padding:6px 10px;min-height:0;font-size:.72rem;font-weight:600;border-radius:12px}
+.gear:hover,.gear.on{color:var(--accent);border-color:var(--accent)}
+.view{display:grid;gap:16px}
+.view[hidden]{display:none}
+.settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sales{display:block;color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.9rem}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Hemman laskuri</h1>
+  <header class="top">
+    <div><h1>Hemman laskuri</h1>
     <p class="lead">Valitse tai vedä tähän kuun Timma-raportit, tarkista laskelmat, testaa ja lähetä.</p>
+    </div>
+    <button type="button" class="gear" id="gear" title="Asetukset" aria-label="Asetukset"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Asetukset</span></button>
   </header>
 
+  <div id="mainview" class="view">
   <section class="panel">
     <h2>1. Timma-raportit</h2>
     <button type="button" class="wide" id="pick">Valitse raportit</button>
@@ -103,9 +113,12 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
     </div>
     <button type="button" class="ghost small" id="clearall">Tyhjennä laskelmat</button>
   </section>
+  </div>
 
+  <div id="settingsview" class="view" hidden>
+  <div class="settingshead"><h2 style="font-size:1.3rem">Asetukset</h2><button type="button" class="ghost small" id="closesettings">Takaisin laskuriin</button></div>
   <section class="panel">
-    <h2>Asetukset</h2>
+    <h2>Asetustiedosto</h2>
     <p class="muted" id="importinfo"></p>
     <div class="row">
       <button type="button" class="ghost small" id="importbtn">Tuo asetukset tiedostosta</button>
@@ -183,7 +196,8 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
       </div>
     </details>
   </section>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.0</p>
+  </div>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.1</p>
 </div>
 
 <!--LIBS-->
@@ -331,7 +345,7 @@ function sentLog(){ try{ return JSON.parse(localStorage.getItem("hemma-sent-"+mo
 function runSend(test){
   const note=document.getElementById("sendnote");
   if(!A){ note.className="note err"; note.textContent="Lähetys toimii vain Hemma-sovelluksessa."; return; }
-  if(!A.hasPassword()){ note.className="note err"; note.textContent="Tallenna ensin sähköpostitilin salasana (Sähköpostitili alempana)."; document.getElementById("acctdet").open=true; return; }
+  if(!A.hasPassword()){ note.className="note err"; note.textContent="Tallenna ensin sähköpostitilin salasana (Asetukset > Sähköpostitili)."; showSettings(true); document.getElementById("acctdet").open=true; return; }
   const ids=cardIds().filter(id=>message(id).to);
   const missing=cardIds().filter(id=>!message(id).to);
   if(!ids.length){ note.className="note err"; note.textContent="Ei lähetettävää. Tarkista sähköpostiosoitteet."; return; }
@@ -381,7 +395,7 @@ function _render(){
     return `<article class="card">
       <div class="cardhead">
         <div><b>${esc(w?w.name:r.timma)}</b><span>${esc(m.to||"Sähköposti puuttuu")}${m.cc?" · kopio "+esc(m.cc):""}</span></div>
-        <div class="amount"><small>Tilitetään</small><strong>${eur(c.pay[2])}</strong></div>
+        <div class="amount"><small>Tilitetään</small><strong>${eur(c.pay[2])}</strong><span class="sales">Palvelut ${eur(r.services)}</span><span class="sales">Tuotteet ${eur(r.products)}</span></div>
       </div>
       ${!w?`<span class="chip warn">Ei vuokralaistiedoissa</span>`:""}${chip(id)}
       <details data-d="${id}">
@@ -419,7 +433,7 @@ function updateSendButtons(){
   const t=document.getElementById("test"), s=document.getElementById("sendall"), info=document.getElementById("acctinfo"), al=document.getElementById("already");
   t.disabled=s.disabled=busy;
   const has=A&&A.hasPassword();
-  info.textContent = !A ? "Lähetys toimii vain Hemma-sovelluksessa." : has ? `Lähettäjä ${cfg.acct.user}. Testi menee osoitteeseen ${cfg.acct.test||cfg.acct.user}.` : "Sähköpostitilin salasana puuttuu. Lisää se kohdassa Sähköpostitili.";
+  info.textContent = !A ? "Lähetys toimii vain Hemma-sovelluksessa." : has ? `Lähettäjä ${cfg.acct.user}. Testi menee osoitteeseen ${cfg.acct.test||cfg.acct.user}.` : "Sähköpostitilin salasana puuttuu. Lisää se Asetuksista (ratas oikealla ylhäällä) kohdasta Sähköpostitili.";
   const log=sentLog(); al.hidden=!log; if(log) al.textContent=`${kk()} on jo lähetetty ${log.at}. Lähetä kaikki pyytää vahvistuksen.`;
   if(!armed) s.textContent="Lähetä kaikki", s.classList.remove("danger");
 }
@@ -493,6 +507,10 @@ addEventListener("dragover",e=>{ e.preventDefault(); });
 addEventListener("drop",e=>{ e.preventDefault(); const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/\.pdf$/i.test(f.name)); if(fs.length) handleFiles(fs); });
 cfg.files=cfg.files||{folder:""}; cfg.mail={...DEFAULTS.mail,...cfg.mail};
 if(A && cfg.acct.user){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(!acc.user) A.setAccount(cfg.acct.user,"",cfg.acct.host,String(cfg.acct.port)); }catch(e){} }
+function showSettings(on){ document.getElementById("settingsview").hidden=!on; document.getElementById("mainview").hidden=on; document.getElementById("gear").classList.toggle("on",on); scrollTo(0,0); }
+document.getElementById("gear").onclick=()=>showSettings(document.getElementById("settingsview").hidden);
+document.getElementById("closesettings").onclick=()=>showSettings(false);
+if(!cfg.renters.length) showSettings(true);
 if(cfg.renters.length) save(); bindSettings(); render(); importInfo(); showFolder();
 </script>
 </body>
