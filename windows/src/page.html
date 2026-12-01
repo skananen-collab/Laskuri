@@ -251,13 +251,13 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 2.0</span>
+      <span class="muted" id="dirty">Versio 2.1</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 2.0</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 2.1</p>
 </div>
 
 <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="cf-q">
@@ -616,9 +616,14 @@ document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",na
 document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cfg.sender={...DEFAULTS.sender}; bindSettings(); render(); };
 document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
 { const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Lataa uudet raportit."; showLoaded(); document.getElementById("sendnote").textContent=""; render(); }; }
-document.getElementById("test").onclick=()=>runSend(true);
+let cfTest=false;
+document.getElementById("test").onclick=()=>{ cfTest=true;
+  const n=cardIds().filter(id=>message(id).to).length, to=cfg.acct.test||cfg.mail.test||cfg.acct.user;
+  document.getElementById("cf-q").textContent=`Haluatko lähettää ${kkGen()} raportit (${n} kpl) osoitteeseen ${to}?`;
+  document.getElementById("cf-warn").hidden=true;
+  document.getElementById("confirm").hidden=false; document.body.classList.add("lock"); document.getElementById("cf-cancel").focus(); };
 function kkGen(){ const MG=["tammikuun","helmikuun","maaliskuun","huhtikuun","toukokuun","kesäkuun","heinäkuun","elokuun","syyskuun","lokakuun","marraskuun","joulukuun"], p=periodMonth(); return `${MG[p.m-1]} ${p.y}`; }
-document.getElementById("sendall").onclick=()=>{
+document.getElementById("sendall").onclick=()=>{ cfTest=false;
   const n=state.reports.filter((r,i)=>message("r"+i).to).length, toT=!!message("t").to, warn=[];
   const missRep=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma))).map(w=>w.name||w.timma);
   const missMail=state.reports.filter((r,i)=>!message("r"+i).to).map(r=>{ const w=renterFor(r.timma); return w?w.name:r.timma; });
@@ -632,7 +637,7 @@ document.getElementById("sendall").onclick=()=>{
 };
 function closeConfirm(){ document.getElementById("confirm").hidden=true; document.body.classList.remove("lock"); }
 document.getElementById("cf-cancel").onclick=closeConfirm;
-document.getElementById("cf-send").onclick=()=>{ closeConfirm(); runSend(false); };
+document.getElementById("cf-send").onclick=()=>{ closeConfirm(); runSend(cfTest); };
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!document.getElementById("confirm").hidden) closeConfirm(); });
 document.getElementById("a-clear").onclick=()=>{ if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
 cfg=load();
