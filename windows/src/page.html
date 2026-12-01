@@ -92,6 +92,11 @@ textarea{resize:vertical;line-height:1.4}
 .drop b{font-size:1.1rem}
 .drop span{color:var(--muted);font-size:.9rem}
 .drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.loadlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.loadlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+.loadlist li:last-child{border-bottom:none}
+.loadlist b{color:var(--ink);font-weight:600}
+.loadlist span{overflow-wrap:anywhere;min-width:0}
 .renterhead{display:flex;justify-content:space-between;align-items:center}
 body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -117,7 +122,7 @@ body.lock{overflow:hidden}
     </div>
     <input type="file" id="file" accept="application/pdf" multiple hidden>
     <div class="status" id="status">Ei vielä raportteja. Laskelmat näkyvät, kun lataat raportit.</div>
-    <ul class="files" id="loaded" hidden></ul>
+    <div id="loaded" hidden></div>
     <div id="totals" class="totals" hidden></div>
   </section>
 
@@ -240,13 +245,13 @@ body.lock{overflow:hidden}
       </div>
     </div>
     <div class="modalfoot">
-      <span class="muted" id="dirty">Versio 1.6</span>
+      <span class="muted" id="dirty">Versio 1.7</span>
       <button type="button" class="ghost" id="setcancel">Peruuta</button>
       <button type="button" id="setsave">Tallenna</button>
     </div>
    </div>
   </div>
-  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.6</p>
+  <p class="muted" style="text-align:center">Hemman vuokratuolilaskuri Windowsille · versio 1.7</p>
 </div>
 
 <!--LIBS-->
@@ -348,11 +353,15 @@ async function handleFiles(files){
   showLoaded(); render();
 }
 function showLoaded(){
-  const ul=document.getElementById("loaded"), n=state.reports.length+state.extras.length; ul.hidden=!n;
-  const names=state.reports.map(r=>{ const w=renterFor(r.timma); return w?w.name:r.timma; });
-  ul.innerHTML=n?`<li>Ladattu ${esc(state.period)}: ${state.reports.length} vuokralaisen raporttia${names.length?" ("+names.map(esc).join(", ")+")":""}, kassaraportti ${state.extras.length?"✓":"puuttuu"}.</li>`:"";
-  const miss=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma)));
-  if(n&&miss.length) ul.innerHTML+=`<li>Puuttuu vielä: ${miss.map(w=>esc(w.name||w.timma)).join(", ")}. Voit lisätä ne erikseen.</li>`;
+  const box=document.getElementById("loaded"), n=state.reports.length+state.extras.length; box.hidden=!n;
+  if(!n){ box.innerHTML=""; return; }
+  const wasOpen=box.querySelector("details")?.open;
+  const rows=state.reports.map((r,i)=>{ const w=renterFor(r.timma); return `<li><span><b>${esc(w?w.name:r.timma)}</b> · ${esc(r.fileName)}</span><button type="button" class="ghost small" data-rm="r${i}">Poista</button></li>`; })
+    .concat(state.extras.map((x,i)=>`<li><span><b>Kassaraportti</b> · ${esc(x.fileName)}</span><button type="button" class="ghost small" data-rm="x${i}">Poista</button></li>`));
+  const miss=cfg.renters.filter(w=>!isEmptyRenter(w)&&!state.reports.some(r=>norm(r.timma)===norm(w.timma))).map(w=>w.name||w.timma);
+  if(!state.extras.length) miss.push("kassaraportti");
+  box.innerHTML=`<details${wasOpen?" open":""}><summary>Ladatut raportit (${n})</summary><ul class="loadlist">${rows.join("")}</ul></details>`+
+    (miss.length?`<p class="muted" style="margin-top:8px">Puuttuu vielä: ${miss.map(esc).join(", ")}. Voit lisätä ne erikseen.</p>`:"");
 }
 
 /* ---------- dates, names, statement PDF ---------- */
@@ -549,6 +558,11 @@ function saveAccount(){
 
 /* ---------- events ---------- */
 const file=document.getElementById("file");
+document.getElementById("loaded").addEventListener("click",e=>{ const b=e.target.closest("[data-rm]"); if(!b) return; const k=b.dataset.rm, i=+k.slice(1);
+  if(k[0]==="r") state.reports.splice(i,1); else state.extras.splice(i,1);
+  for(const x in status) delete status[x];
+  if(!state.reports.length&&!state.extras.length){ state.period=""; document.getElementById("status").textContent="Kaikki raportit poistettu."; } else document.getElementById("status").textContent="Raportti poistettu.";
+  showLoaded(); render(); });
 { const pk=document.getElementById("pick"); pk.onclick=()=>file.click(); pk.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); file.click(); } }; }
 file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.value=""; };
 const cardsEl=document.getElementById("cards");
