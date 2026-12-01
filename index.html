@@ -99,6 +99,13 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
     <h2 id="h-send">2. Lähetä</h2>
     <p class="muted" id="modeinfo"></p>
     <div id="cards" style="display:grid;gap:12px"><p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p></div>
+    <div class="panel" id="allbox" hidden>
+      <h2>Lähetä kaikki kerralla</h2>
+      <p class="muted">Vaatii kerran tehtävän Hemma-pikakomennon. Nappi avaa jakovalikon: valitse sieltä <b>Hemma lähetys</b>, niin kaikki viestit lähtevät Mailista itsestään.</p>
+      <button type="button" class="ghost" id="alltest">Testaa: kaikki viestit minulle</button>
+      <button type="button" id="allsend">Lähetä kaikki</button>
+      <div class="note" id="allnote"></div>
+    </div>
     <button type="button" class="ghost" id="clearall" hidden>Tyhjennä laskelmat</button>
   </section>
 
@@ -138,6 +145,7 @@ input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1
         <div class="grid2">
           <label>Kirjanpito (kaikki raportit)<input id="m-cc" type="email"></label>
           <label>Allekirjoitus<input id="m-sign"></label>
+          <label>Testiviestit osoitteeseen<input id="m-test" type="email"></label>
         </div>
         <h3 style="font-size:1rem">Liike</h3>
         <div class="grid2">
@@ -358,6 +366,7 @@ function render(){
 function _render(){
   const cards=document.getElementById("cards"), tot=document.getElementById("totals");
   document.getElementById("clearall").hidden=!(state.reports.length||state.extras.length);
+  document.getElementById("allbox").hidden=!(SHARE&&(state.reports.length||state.extras.length));
   if(!state.reports.length&&!state.extras.length){ tot.hidden=true; cards.innerHTML=`<p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p>`; return; }
   let tPay=0, tRent=0;
   const html=state.reports.map((r,i)=>{
@@ -411,7 +420,7 @@ function _render(){
 
 /* ---------- settings ---------- */
 function bindSettings(){
-  const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"]};
+  const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"],"m-test":["mail","test"]};
   for(const [id,[g,k]] of Object.entries(map)){ const el=document.getElementById(id); el.value=String(cfg[g][k]??"").replace(".",g==="rules"?",":".");
     el.oninput=()=>{ if(g==="rules"){ const v=pnum(el.value); if(isNaN(v)) return; cfg[g][k]=v; } else cfg[g][k]=el.value; save(); render(); }; }
   renderRenters();
@@ -439,6 +448,23 @@ cardsEl.addEventListener("change",e=>{ const t=e.target; if(!t.dataset.k) return
 document.getElementById("renters").addEventListener("input",e=>{ const t=e.target; if(!t.dataset.k) return; cfg.renters[+t.dataset.r][t.dataset.k]=t.value; save(); render(); importInfo(); });
 document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
 { const b=document.getElementById("reset"); let armed=null; b.onclick=()=>{ if(!armed){ b.textContent="Vahvista palautus"; armed=setTimeout(()=>{armed=null;b.textContent="Palauta oletukset";},4000); return; } clearTimeout(armed); armed=null; b.textContent="Palauta oletukset"; cfg=JSON.parse(JSON.stringify(DEFAULTS)); save(); bindSettings(); render(); }; }
+/* ---------- send all through the "Hemma lähetys" shortcut ---------- */
+// The page shares one JSON file; the shortcut reads it and sends each mail with Mail (no compose sheet).
+function b64(bytes){ const u=new Uint8Array(bytes); let s=""; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+async function shareAll(test){
+  const n=document.getElementById("allnote");
+  const ids=[...state.reports.map((_,i)=>i), -1].filter(i=>message(i).to);
+  if(test && !(cfg.mail.test||"").trim()){ n.className="note err"; n.textContent="Lisää testiosoite asetuksiin (Laskusäännöt ja vuokralaiset > Viestit)."; return; }
+  if(!ids.length){ n.className="note err"; n.textContent="Ei lähetettävää. Tarkista sähköpostiosoitteet."; return; }
+  const viestit=ids.map(i=>{ const m=message(i), att=attachments(i).map(a=>({nimi:a.name, data:b64(a.bytes)}));
+    return test ? {vastaanottaja:cfg.mail.test.trim(), kopio:"", aihe:"[TESTI] "+m.subject, viesti:`Oikeasti menisi: ${m.to}${m.cc?" (kopio "+m.cc+")":""}\n\n`+m.body, liitteet:att}
+                : {vastaanottaja:m.to, kopio:m.cc||"", aihe:m.subject, viesti:m.body, liitteet:att}; });
+  const f=new File([JSON.stringify({testi:!!test, viestit})], (test?"Hemma_testi_":"Hemma_lahetys_")+monthTag()+".json", {type:"application/json"});
+  try{ await navigator.share({files:[f]}); n.className="note"; n.textContent=test?`Testi annettu pikakomennolle (${viestit.length} viestiä osoitteeseen ${cfg.mail.test}).`:`${viestit.length} viestiä annettu pikakomennolle. Tarkista Mailin Lähetetyt.`; if(!test){ ids.forEach(i=>sent[i]="Lähetetty pikakomennolla"); render(); } }
+  catch(e){ n.className="note err"; n.textContent = e&&e.name==="AbortError" ? "Peruttu. Mitään ei lähetetty." : "Jakovalikko ei auennut: "+(e&&e.message||e); }
+}
+document.getElementById("alltest").onclick=()=>shareAll(true);
+{ const b=document.getElementById("allsend"); let armed=null; b.onclick=()=>{ if(!armed){ b.textContent="Vahvista: lähetä oikeasti kaikille"; armed=setTimeout(()=>{armed=null;b.textContent="Lähetä kaikki";},5000); return; } clearTimeout(armed); armed=null; b.textContent="Lähetä kaikki"; shareAll(false); }; }
 { const b=document.getElementById("clearall"); let armed=null; b.onclick=()=>{ if(!armed){ b.textContent="Vahvista: tyhjennä"; armed=setTimeout(()=>{armed=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(armed); armed=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in sent) delete sent[k]; document.getElementById("status").textContent="Tyhjennetty. Valitse uudet raportit."; render(); }; }
 function importInfo(){ document.getElementById("importinfo").textContent = cfg.renters.length ? `Vuokralaisia ${cfg.renters.length}: ${cfg.renters.map(r=>firstName(r.name)||r.timma).join(", ")}. Kirjanpito ${cfg.mail.cc||"puuttuu"}.` : "Vuokralaisia ei ole vielä. Tuo asetustiedosto hemma-asetukset.json (saat sen Claudelta) tai lisää vuokralaiset alempana käsin."; }
 document.getElementById("importbtn").onclick=()=>document.getElementById("importfile").click();
