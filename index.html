@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; form-action 'none'">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Hemman laskuri iPhone</title>
+<meta name="apple-mobile-web-app-title" content="Hemma laskuri">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}
+/* Layout: one thumb-sized column. Pick files, then one card per recipient with a single big send button. Same palette as the PC calculator. */
+:root{
+  --bg:#f3f5f6; --paper:#ffffff; --ink:#1b2328; --muted:#5d6b72; --line:#d7dde0;
+  --accent:#2c6e6a; --accent-ink:#ffffff; --accent-soft:#e2efed; --warn:#9a5b00; --warn-soft:#fbf0dc; --good:#23704a; --good-soft:#e1f1e7;
+  --display:ui-sans-serif,system-ui,sans-serif;
+  --text:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171a; --paper:#1a2125; --ink:#e7ecee; --muted:#9aa8ae; --line:#2e383d;
+  --accent:#6cbdb6; --accent-ink:#0f1a19; --accent-soft:#1d3331; --warn:#f0b45a; --warn-soft:#3a2d17; --good:#6fcf9b; --good-soft:#18301f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171a; --paper:#1a2125; --ink:#e7ecee; --muted:#9aa8ae; --line:#2e383d;
+  --accent:#6cbdb6; --accent-ink:#0f1a19; --accent-soft:#1d3331; --warn:#f0b45a; --warn-soft:#3a2d17; --good:#6fcf9b; --good-soft:#18301f; color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:16px;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:600}
+h1{font-size:1.55rem;letter-spacing:-.01em}
+h2{font-size:1.1rem}
+.lead{color:var(--muted);margin:4px 0 0;font-size:.93rem}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.muted{color:var(--muted);font-size:.88rem;margin:0}
+.status{font-size:.9rem;color:var(--muted)}
+.status.err{color:var(--warn)}
+button,.btn{font:inherit;font-weight:600;font-size:1rem;border-radius:12px;padding:13px 16px;min-height:48px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-tap-highlight-color:transparent}
+button.ghost,.btn.ghost{background:transparent;color:var(--accent)}
+button.small{min-height:36px;padding:6px 12px;font-size:.85rem;border-radius:9px}
+button:disabled{opacity:.5}
+button:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wide{width:100%}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+.card.done{border-color:var(--good)}
+.cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cardhead > div{min-width:0}
+.cardhead b{font-family:var(--display);font-size:1.08rem;display:block}
+.cardhead span{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.amount{text-align:right;white-space:nowrap}
+.amount small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
+.amount strong{font-family:var(--display);font-size:1.35rem;color:var(--good);font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.files{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.files li{overflow-wrap:anywhere}
+details summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:.92rem;list-style-position:outside}
+details[open] summary{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+tr.sub td{font-weight:600}
+tr.total td{font-weight:700;border-top:2px solid var(--ink);border-bottom:none}
+.tbl{overflow-x:auto}
+label{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0;width:100%;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.mrow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.86rem}
+.mrow span{color:var(--muted)}
+.mrow code{overflow-wrap:anywhere;font-size:.84rem;font-family:ui-monospace,Menlo,monospace}
+.steps{display:grid;gap:8px}
+.note{font-size:.85rem;color:var(--good);min-height:1em}
+.note.err{color:var(--warn)}
+.renter{display:grid;gap:10px;padding-block:12px;border-bottom:1px solid var(--line)}
+.renter:last-child{border-bottom:none}
+.howto ol{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:.92rem}
+.totals{display:flex;justify-content:space-between;gap:12px;font-size:.9rem;color:var(--muted)}
+.totals b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Hemman laskuri</h1>
+    <p class="lead">iPhone-versio. Valitse kuun Timma-raportit, tarkista laskelmat ja lähetä ne yksi kerrallaan Mail-sovelluksella.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-load">
+    <h2 id="h-load">1. Timma-raportit</h2>
+    <button type="button" class="wide" id="pick">Valitse PDF:t Tiedostoista</button>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    <div class="status" id="status">Valitse kaikki kuun raportit kerralla: vuokralaisten myyntiraportit ja kassaraportti. Kassaraportti tunnistetaan itse.</div>
+    <div id="totals" class="totals" hidden></div>
+  </section>
+
+  <section aria-labelledby="h-send" style="display:grid;gap:12px">
+    <h2 id="h-send">2. Lähetä</h2>
+    <p class="muted" id="modeinfo"></p>
+    <div id="cards" style="display:grid;gap:12px"><p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p></div>
+    <button type="button" class="ghost" id="clearall" hidden>Tyhjennä laskelmat</button>
+  </section>
+
+  <section class="panel" id="importsec">
+    <h2>Asetukset</h2>
+    <p class="muted" id="importinfo"></p>
+    <button type="button" class="ghost" id="importbtn">Tuo asetukset tiedostosta</button>
+    <input type="file" id="importfile" accept="application/json,.json" hidden>
+    <div class="note" id="importnote"></div>
+  </section>
+
+  <section class="panel howto">
+    <details>
+      <summary>Näin lisäät laskurin kotivalikkoon</summary>
+      <ol>
+        <li>Avaa tämä sivu <b>Safarissa</b>.</li>
+        <li>Paina alareunan <b>Jaa</b>-painiketta (neliö ja nuoli ylös).</li>
+        <li>Valitse <b>Lisää Koti-valikkoon</b> ja paina <b>Lisää</b>.</li>
+        <li>Laskuri aukeaa jatkossa kotivalikon kuvakkeesta.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Laskusäännöt ja vuokralaiset</summary>
+      <div style="display:grid;gap:14px">
+        <p class="muted">Vuokra on 35 % palvelumyynnistä 4000 € asti ja 20 % ylittävästä osasta. Provisio 10 % tuotemyynnistä. Tilitetään = palvelut + provisio − vuokra. Summat sisältävät alv:n.</p>
+        <div class="grid2">
+          <label>ALV %<input id="r-alv" inputmode="decimal"></label>
+          <label>Raja € / kk<input id="r-cut" inputmode="decimal"></label>
+          <label>Vuokra % rajaan<input id="r-p1" inputmode="decimal"></label>
+          <label>Vuokra % yli rajan<input id="r-p2" inputmode="decimal"></label>
+          <label>Tuoteprovisio %<input id="r-prov" inputmode="decimal"></label>
+        </div>
+        <h3 style="font-size:1rem">Sähköposti</h3>
+        <div class="grid2">
+          <label>Kirjanpito (kaikki raportit)<input id="m-cc" type="email"></label>
+          <label>Allekirjoitus<input id="m-sign"></label>
+        </div>
+        <h3 style="font-size:1rem">Liike</h3>
+        <div class="grid2">
+          <label>Nimi<input id="s-name"></label>
+          <label>Osoite<input id="s-addr"></label>
+          <label>Postitoimipaikka<input id="s-city"></label>
+          <label>Y-tunnus<input id="s-ytun"></label>
+        </div>
+        <h3 style="font-size:1rem">Vuokralaiset</h3>
+        <p class="muted">Nimi Timmassa yhdistää raportin vuokralaiseen. Tyhjä oma sääntö = yhteinen sääntö.</p>
+        <div id="renters"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" class="ghost small" id="addrenter">Lisää vuokralainen</button>
+          <button type="button" class="ghost small" id="reset">Palauta oletukset</button>
+        </div>
+        <p class="muted">Asetukset tallentuvat vain tähän puhelimeen.</p>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script src="libs/pdf.min.js"></script>
+<script src="libs/pdf.worker.min.js"></script>
+<script src="libs/jspdf.umd.min.js"></script>
+<script src="libs/pdf-lib.min.js"></script>
+<script>
+const DEFAULTS = {
+  rules:{alv:25.5, cut:4000, p1:35, p2:20, prov:10},
+  sender:{name:"Delecoi Oy", addr:"Raatihuoneenkatu 29", city:"13100 Hämeenlinna", ytun:"3640749-4"},
+  renters:[],
+  mail:{cc:"", sign:""}
+};
+const KEY="hemma-pages-v1";
+let cfg, state={period:"", reports:[], extras:[]};
+const sent={}; // per page load: which cards have been sent/opened
+
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.rules&&s.renters) return s; }catch(e){} return JSON.parse(JSON.stringify(DEFAULTS)); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(cfg)); }catch(e){} }
+
+const num = n => (+n||0).toLocaleString("fi-FI",{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur = n => num(n)+" €";
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const pnum = v => parseFloat(String(v).replace(",","."));
+function renterFor(t){ return cfg.renters.find(r=>norm(r.timma)===norm(t))||null; }
+function rulesFor(t){ const w=renterFor(t), R={...cfg.rules};
+  if(w) for(const k of ["cut","p1","p2","prov"]){ const v=w[k]; if(v!==undefined&&v!==null&&String(v).trim()!==""&&!isNaN(pnum(v))) R[k]=pnum(v); }
+  return R; }
+function calc(services,products,timma){
+  const R=rulesFor(timma), k=1+R.alv/100;
+  const rentLow=Math.min(services,R.cut)*R.p1/100, rentHigh=Math.max(services-R.cut,0)*R.p2/100;
+  const rent=rentLow+rentHigh, prov=products*R.prov/100, pay=services+prov-rent;
+  const split=g=>[g/k,g-g/k,g];
+  return {services:split(services),products:split(products),rentLow:split(rentLow),rentHigh:split(rentHigh),rent:split(rent),prov:split(prov),pay:split(pay)};
+}
+
+/* ---------- Timma PDF reading (same rules as the PC calculator) ---------- */
+const NUM=/[−-]?\d{1,3}(?:[\s  ]\d{3})*,\d{2}/;
+function toNum(s){ return parseFloat(s.replace(/[\s  €]/g,"").replace("−","-").replace(",",".")); }
+function grab(text,label){ const re=new RegExp(label+":\\s*("+NUM.source+")\\s*€","g"); const out=[]; let m; while((m=re.exec(text))) out.push(toNum(m[1])); return out; }
+const MONTHS=["tammikuuta","helmikuuta","maaliskuuta","huhtikuuta","toukokuuta","kesäkuuta","heinäkuuta","elokuuta","syyskuuta","lokakuuta","marraskuuta","joulukuuta"];
+function fmtPeriod(p){ if(!p) return ""; return p.replace(/(\d+)\.\s*([a-zäö]+)\s+(\d{4})/gi,(m,d,mo,y)=>{const i=MONTHS.indexOf(mo.toLowerCase());return i<0?m:`${d}.${i+1}.${y}`}).replace(/\s*-\s*/," – "); }
+async function readPdf(file){
+  const bytes=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;
+  let text="";
+  for(let i=1;i<=pdf.numPages;i++){ const c=await (await pdf.getPage(i)).getTextContent(); text+=c.items.map(t=>t.str).join(" ")+" "; }
+  text=text.replace(/\s+/g," ");
+  if(!text.trim()) throw new Error("tyhjä");
+  const name=(text.match(/Käyttäjä:\s*(.+?)\s+Myynti välillä/)||[])[1];
+  const period=(text.match(/Myynti välillä:\s*(.+?)\s+Ladattu/)||[])[1];
+  const tot=grab(text,"Yhteensä");
+  if(!name||tot.length<3||!renterFor(name.trim())){
+    const title=(text.match(/(Kassaraportti|Myyntiraportti(?: \([^)]*\))?|Kassa[a-zäö]*raportti)/i)||[])[1]||"Raportti";
+    const per=period||(text.match(/(\d{1,2}\.\s*[a-zäö]+\s+\d{4}\s*-\s*\d{1,2}\.\s*[a-zäö]+\s+\d{4}|\d{1,2}\.\d{1,2}\.\d{4}\s*[-–]\s*\d{1,2}\.\d{1,2}\.\d{4})/i)||[])[1];
+    return {kind:"tapio", bytes, fileName:file.name, title:title.trim(), user:name?name.trim():"", period:fmtPeriod(per)};
+  }
+  let [s,p,t]=tot;
+  if(Math.abs(s+p-t)>0.02){ const so=[...tot].slice(0,3).sort((a,b)=>b-a); t=so[0]; [s,p]=[so[1],so[2]]; }
+  return {kind:"renter", bytes, fileName:file.name, timma:name.trim(), period:fmtPeriod(period), services:s, products:p};
+}
+async function handleFiles(files){
+  const st=document.getElementById("status"); st.className="status"; st.textContent="Luetaan raportteja…";
+  if(!window.pdfjsLib){ st.className="status err"; st.textContent="PDF-lukija ei latautunut. Tarkista nettiyhteys ja avaa sivu uudelleen."; return; }
+  const got=[], extra=[], bad=[];
+  for(const f of files){ try{ const r=await readPdf(f); (r.kind==="renter"?got:extra).push(r); }catch(e){ bad.push(f.name); } }
+  if(got.length||extra.length){ state={period:(got[0]||extra[0]).period, reports:got, extras:extra}; for(const k in sent) delete sent[k]; }
+  st.className=bad.length?"status err":"status";
+  st.textContent=(got.length?`Luettu ${got.length} vuokralaisen raporttia, ${state.period}. `:"")+(extra.length?`Kassaraportteja ${extra.length}. `:"")+(bad.length?`Näitä ei voitu lukea: ${bad.join(", ")}.`:"")||"Ei luettavia raportteja.";
+  render();
+}
+
+/* ---------- dates, names, statement PDF ---------- */
+function periodMonth(){ const m=(state.period||"").split(" – ").pop().match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); const d=new Date(); return m?{m:+m[2],y:+m[3]}:{m:d.getMonth()+1,y:d.getFullYear()}; }
+function monthTag(){ const p=periodMonth(); return `${p.y}-${String(p.m).padStart(2,"0")}`; }
+function statementDate(){ const p=periodMonth(); const m=p.m===12?1:p.m+1, y=p.m===12?p.y+1:p.y; return `1.${m}.${y}`; }
+function firstName(n){ return (n||"").split("/")[0].replace(/^\s*(Tmi|T:mi|Toiminimi)\s+/i,"").trim().split(/\s+/)[0]||""; }
+function safe(s){ return String(s).split("/")[0].trim().replace(/[^\wäöåÄÖÅ-]+/g,"_"); }
+function pdfName(i){ const r=state.reports[i], w=renterFor(r.timma); return `Laskelma_${safe(w?w.name:r.timma)}_${monthTag()}.pdf`; }
+function timmaName(i){ return pdfName(i).replace(/^Laskelma_/,"Timma_myyntiraportti_"); }
+function buildPdf(i){
+  const r=state.reports[i], c=calc(r.services,r.products,r.timma), R=rulesFor(r.timma), who=renterFor(r.timma), S=cfg.sender;
+  const doc=new jspdf.jsPDF({unit:"mm",format:"a4"});
+  doc.setFont("helvetica","bold"); doc.setFontSize(18); doc.text("Laskelma",20,25);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("Päiväys "+statementDate(),190,25,{align:"right"});
+  let y=40; [S.name,S.addr,S.city,S.ytun?"Y-tunnus "+S.ytun:""].filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
+  doc.setFont("helvetica","bold"); doc.text("Ajalta",130,40); doc.setFont("helvetica","normal"); doc.text(state.period||"",130,45);
+  y=70; const rl=who?[who.name,who.ytun?"Y-tunnus "+who.ytun:"",who.iban||""]:[r.timma];
+  rl.filter(Boolean).forEach((t,j)=>{doc.setFont("helvetica",j?"normal":"bold");doc.text(t,20,y);y+=5;});
+  y=100; const cols=[115,150,185];
+  doc.setFont("helvetica","bold"); doc.setFontSize(9);
+  ["Alv 0 %","Alv "+num(R.alv)+" %","Yht."].forEach((h,j)=>doc.text(h,cols[j],y,{align:"right"}));
+  doc.setLineWidth(0.3); doc.line(20,y+2,190,y+2); y+=9; doc.setFontSize(10);
+  const rows=[["Palvelumyynti",c.services],["Tuotemyynti",c.products],
+    [`Vuokra ${num(R.p1)} % (${num(R.cut)} € asti)`,c.rentLow],[`Vuokra ${num(R.p2)} % (yli ${num(R.cut)} €)`,c.rentHigh],
+    ["Vuokra yhteensä",c.rent,"b"],[`Provisio ${num(R.prov)} % tuotemyynnistä`,c.prov,"b"]];
+  rows.forEach(([l,a,b])=>{ doc.setFont("helvetica",b?"bold":"normal"); doc.text(l,20,y); a.forEach((v,j)=>doc.text(num(v),cols[j],y,{align:"right"})); y+=7; });
+  doc.setLineWidth(0.6); doc.line(20,y-3,190,y-3); y+=3;
+  doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.text("Tilitetään",20,y); c.pay.forEach((v,j)=>doc.text(num(v),cols[j],y,{align:"right"}));
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110);
+  doc.text("Tilitetään = palvelumyynti + provisio - vuokra. Summat euroina.",20,y+12);
+  return doc.output("arraybuffer");
+}
+
+/* ---------- what each message contains ---------- */
+// Recipient i >= 0 is a renter; i === -1 is the bookkeeper (cash report + all statements + all renters' reports).
+function kk(){ const MN=["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"], p=periodMonth(); return `${MN[p.m-1]} ${p.y}`; }
+function message(i){
+  const sign=cfg.mail.sign||cfg.sender.name;
+  if(i===-1) return {to:(cfg.mail.cc||"").trim(), cc:"", subject:`Hemman raportit ja laskelmat ${kk()}`,
+    body:`Hei${cfg.mail.ccName?" "+cfg.mail.ccName:""},\n\ntässä Hemman raportit ja laskelmat ${kk()}.\n\nt. ${sign}`};
+  const r=state.reports[i], w=renterFor(r.timma), fn=firstName(w?w.name:r.timma);
+  return {to:(w&&w.email)||"", cc:((w&&w.cc)||"").split(/[;,\s]+/).filter(Boolean).join(", "),
+    subject:`Vuokratuolin laskelma ${state.period}`,
+    body:`Hei${fn?" "+fn:""},\n\nliitteenä vuokratuolin laskelma ja Timman myyntiraporttisi ajalta ${state.period}.\n\nt. ${sign}`};
+}
+function attachments(i){ // [{name, bytes}]
+  if(i===-1){
+    const out=state.extras.map(x=>({name:"Kassaraportti_"+monthTag()+"_"+x.fileName.replace(/[^\w.-]+/g,"_").replace(/(\.pdf)?$/i,".pdf"), bytes:x.bytes}));
+    state.reports.forEach((r,j)=>{ out.push({name:pdfName(j), bytes:buildPdf(j)}); out.push({name:timmaName(j), bytes:r.bytes}); });
+    return out;
+  }
+  return [{name:pdfName(i), bytes:buildPdf(i)}, {name:timmaName(i), bytes:state.reports[i].bytes}];
+}
+async function combined(list){ // one PDF with all attachments in order, for the save-and-attach route
+  const out=await PDFLib.PDFDocument.create();
+  for(const a of list){ const src=await PDFLib.PDFDocument.load(a.bytes,{ignoreEncryption:true}); (await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p)); }
+  return out.save();
+}
+function combinedName(i){ return i===-1? `Hemma_raportit_ja_laskelmat_${monthTag()}.pdf` : pdfName(i); }
+
+/* ---------- sending ---------- */
+// Route A (Safari, page on its own): the iOS share sheet with the PDFs as files -> Mail. Route B (inside claude.ai / Claude app,
+// where the share sheet is blocked): save one combined PDF to Files, open a pre-filled mail, attach the PDF from Files.
+function canShareFiles(){ try{ return !!(navigator.canShare && navigator.canShare({files:[new File([new Uint8Array([37])],"t.pdf",{type:"application/pdf"})]})); }catch(e){ return false; } }
+// Inside claude.ai the page runs in a frame where iOS Safari silently ignores the share sheet, so only use it when the page is on its own.
+let inFrame=true; try{ inFrame = window.top!==window.self; }catch(e){ inFrame=true; }
+let SHARE=!inFrame && canShareFiles();
+const dlLink=true;
+const dl={save:async({filename,data})=>{ const u=URL.createObjectURL(data); const a=document.createElement("a"); a.href=u; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); }};
+function renderMode(){
+  document.getElementById("modeinfo").textContent = SHARE
+    ? "Lähetä-nappi avaa iPhonen jakovalikon liitteiden kanssa. Valitse Mail, liitä vastaanottaja (Kopioi osoite) ja paina lähetä."
+    : "Lähetä-nappi tallentaa laskelman PDF:nä Tiedostoihin ja avaa valmiin viestin. Liitä PDF viestiin ja paina lähetä.";
+}
+function note(i,t,err){ const n=document.getElementById("note"+i); if(n){ n.textContent=t; n.className="note"+(err?" err":""); } }
+function mailto(m){ return "mailto:"+encodeURIComponent(m.to).replace(/%40/g,"@").replace(/%2C/g,",")+"?"+[m.cc?"cc="+encodeURIComponent(m.cc):"","subject="+encodeURIComponent(m.subject),"body="+encodeURIComponent(m.body)].filter(Boolean).join("&"); }
+
+async function send(i){
+  const m=message(i);
+  if(!window.jspdf){ note(i,"PDF-työkalu ei latautunut. Avaa sivu uudelleen.",true); return; }
+  if(SHARE){
+    const files=attachments(i).map(a=>new File([a.bytes],a.name,{type:"application/pdf"}));
+    try{
+      await navigator.share({files, title:m.subject, text:m.body});
+      sent[i]="Jaettu"; render(); return;
+    }catch(e){
+      if(e&&e.name==="AbortError"){ note(i,"Peruttu. Mitään ei lähetetty."); return; }
+      SHARE=false; renderMode(); render(); note(i,"Jakovalikko ei auennut tässä näkymässä. Käytä alla olevia vaiheita.",true); openBox(i,true); return;
+    }
+  }
+  openBox(i);
+}
+function openBox(i,force){
+  const box=document.getElementById("box"+i); if(!box) return;
+  if(!box.hidden&&!force){ box.hidden=true; return; }
+  const m=message(i);
+  const row=(l,v,f)=>`<div class="mrow"><span>${l}</span><code>${esc(v||"–")}</code>${v?`<button type="button" class="ghost small" data-copy="${i}:${f}">Kopioi</button>`:"<span></span>"}</div>`;
+  box.innerHTML=`<div class="steps">
+      <button type="button" data-save="${i}">1. Tallenna PDF Tiedostoihin</button>
+      <a class="btn" href="${esc(mailto(m))}" target="_blank" rel="noopener" data-opened="${i}">2. Avaa viesti</a>
+      <p class="muted">3. Paina viestissä liitepainiketta, valitse tallennettu <b>${esc(combinedName(i))}</b> (yleensä kansiossa Lataukset) ja lähetä.</p>
+    </div>
+    <p class="muted">Jos viesti ei aukea, kopioi kentät:</p>
+    ${row("Vastaanottaja",m.to,"to")}${row("Kopio",m.cc,"cc")}${row("Aihe",m.subject,"subject")}
+    <div class="mrow"><span>Viesti</span><code>Saateteksti</code><button type="button" class="ghost small" data-copy="${i}:body">Kopioi</button></div>`;
+  box.hidden=false;
+}
+async function saveCombined(i){
+  if(!dl){ note(i,"Tallennus ei ole käytettävissä tässä näkymässä. Avaa sivu claude.ai:ssa Safarilla.",true); return; }
+  note(i,"Tehdään PDF…");
+  try{
+    const bytes=await combined(attachments(i));
+    await dl.save({filename:combinedName(i), data:new Blob([bytes],{type:"application/pdf"})});
+    note(i,"PDF tallennettu. Avaa seuraavaksi viesti.");
+  }catch(e){ note(i, e&&e.code==="declined"?"Tallennus peruttiin.":e&&e.code==="rate_limited"?"Odota hetki ja yritä uudelleen.":"PDF:n tallennus ei onnistunut.",true); }
+}
+async function copy(text,i){
+  try{ await navigator.clipboard.writeText(text); note(i,"Kopioitu."); }catch(e){ note(i,"Kopiointi ei onnistunut. Paina tekstiä pitkään ja kopioi itse.",true); }
+}
+
+/* ---------- rendering ---------- */
+function line(l,a,cls=""){ return `<tr class="${cls}"><td>${esc(l)}</td><td>${num(a[0])}</td><td>${num(a[2])}</td></tr>`; }
+function render(){
+  const openD=new Set([...document.querySelectorAll("#cards details[open]")].map(d=>d.dataset.d));
+  _render(); document.querySelectorAll("#cards details[data-d]").forEach(d=>{ if(openD.has(d.dataset.d)) d.open=true; });
+}
+function _render(){
+  const cards=document.getElementById("cards"), tot=document.getElementById("totals");
+  document.getElementById("clearall").hidden=!(state.reports.length||state.extras.length);
+  if(!state.reports.length&&!state.extras.length){ tot.hidden=true; cards.innerHTML=`<p class="muted">Kun olet valinnut raportit, tähän tulee kortti jokaiselle vuokralaiselle ja kirjanpitoon.</p>`; return; }
+  let tPay=0, tRent=0;
+  const html=state.reports.map((r,i)=>{
+    const c=calc(r.services,r.products,r.timma), w=renterFor(r.timma), R=rulesFor(r.timma), m=message(i);
+    tPay+=c.pay[2]; tRent+=c.rent[2];
+    const nm=w?w.name:r.timma, fn=firstName(nm)||"vuokralaiselle";
+    return `<article class="card${sent[i]?" done":""}">
+      <div class="cardhead">
+        <div><b>${esc(nm)}</b><span>${esc(m.to||"Sähköposti puuttuu")}${m.cc?" · kopio "+esc(m.cc):""}</span></div>
+        <div class="amount"><small>Tilitetään</small><strong>${eur(c.pay[2])}</strong></div>
+      </div>
+      ${sent[i]?`<span class="chip good">${esc(sent[i])}</span>`:""}
+      ${!w?`<span class="chip warn">Ei vuokralaistiedoissa</span>`:""}
+      <details data-d="${i}">
+        <summary>Laskelma ja liitteet</summary>
+        <div style="display:grid;gap:10px">
+          <div class="grid2">
+            <label>Palvelut (sis. alv)<input id="sv-${i}" data-i="${i}" data-k="services" inputmode="decimal" value="${num(r.services).replace(/\s/g,"")}"></label>
+            <label>Tuotteet (sis. alv)<input id="pr-${i}" data-i="${i}" data-k="products" inputmode="decimal" value="${num(r.products).replace(/\s/g,"")}"></label>
+          </div>
+          <div class="tbl"><table><thead><tr><th></th><th>Alv 0 %</th><th>Yht.</th></tr></thead><tbody>
+            ${line("Palvelumyynti",c.services)}${line("Tuotemyynti",c.products)}
+            ${line(`Vuokra ${num(R.p1)} % (${num(R.cut)} € asti)`,c.rentLow)}${line(`Vuokra ${num(R.p2)} % (yli ${num(R.cut)} €)`,c.rentHigh)}
+            ${line("Vuokra yhteensä",c.rent,"sub")}${line(`Provisio ${num(R.prov)} %`,c.prov,"sub")}${line("Tilitetään",c.pay,"total")}
+          </tbody></table></div>
+          <ul class="files"><li>${esc(pdfName(i))}</li><li>${esc(timmaName(i))}</li></ul>
+        </div>
+      </details>
+      ${SHARE&&m.to?`<button type="button" class="ghost" data-copy="${i}:to">Kopioi osoite ${esc(m.to)}</button>`:""}
+      <button type="button" class="wide" data-send="${i}" ${m.to?"":"disabled"}>${sent[i]?"Lähetä uudelleen":"Lähetä "+esc(fn)+"lle"}</button>
+      <div class="note" id="note${i}"></div>
+      <div id="box${i}" hidden style="display:grid;gap:8px"></div>
+    </article>`;
+  });
+  const t=message(-1), nAtt=state.extras.length+state.reports.length*2;
+  html.push(`<article class="card${sent[-1]?" done":""}">
+    <div class="cardhead"><div><b>Kirjanpito</b><span>${esc(t.to||"Osoite puuttuu")}</span></div>
+    <div class="amount"><small>Liitteitä</small><strong style="color:var(--ink)">${nAtt}</strong></div></div>
+    ${sent[-1]?`<span class="chip good">${esc(sent[-1])}</span>`:""}
+    ${state.extras.length?"":`<span class="chip warn">Kassaraportti puuttuu</span>`}
+    <details data-d="-1"><summary>Liitteet</summary><ul class="files">${state.extras.map(x=>`<li>${esc(x.title)} · ${esc(x.fileName)}</li>`).join("")}${state.reports.map((r,j)=>`<li>${esc(pdfName(j))}</li><li>${esc(timmaName(j))}</li>`).join("")}</ul></details>
+    ${SHARE&&t.to?`<button type="button" class="ghost" data-copy="-1:to">Kopioi osoite ${esc(t.to)}</button>`:""}
+    <button type="button" class="wide" data-send="-1" ${t.to?"":"disabled"}>${sent[-1]?"Lähetä uudelleen":"Lähetä kirjanpitoon"}</button>
+    <div class="note" id="note-1"></div>
+    <div id="box-1" hidden style="display:grid;gap:8px"></div>
+  </article>`);
+  cards.innerHTML=html.join("");
+  tot.hidden=!state.reports.length;
+  tot.innerHTML=`<span>${esc(state.period)}</span><span>Vuokrat <b>${eur(tRent)}</b> · Tilitykset <b>${eur(tPay)}</b></span>`;
+}
+
+/* ---------- settings ---------- */
+function bindSettings(){
+  const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"]};
+  for(const [id,[g,k]] of Object.entries(map)){ const el=document.getElementById(id); el.value=String(cfg[g][k]??"").replace(".",g==="rules"?",":".");
+    el.oninput=()=>{ if(g==="rules"){ const v=pnum(el.value); if(isNaN(v)) return; cfg[g][k]=v; } else cfg[g][k]=el.value; save(); render(); }; }
+  renderRenters();
+}
+function renderRenters(){
+  const f=(i,k,l,extra="")=>`<label>${l}<input id="r${k}-${i}" data-r="${i}" data-k="${k}" value="${esc(cfg.renters[i][k]??"")}" ${extra}></label>`;
+  document.getElementById("renters").innerHTML=cfg.renters.map((r,i)=>`<div class="renter">
+    <div class="grid2">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Kopio (esim. kirjanpitäjä)",'placeholder="ei kopiota"')}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
+    <details><summary>Omat säännöt</summary><div class="grid2">${f(i,"cut","Oma raja €",`inputmode="decimal" placeholder="${esc(cfg.rules.cut)}"`)}${f(i,"p1","Vuokra % rajaan",`inputmode="decimal" placeholder="${esc(cfg.rules.p1)}"`)}${f(i,"p2","Vuokra % yli",`inputmode="decimal" placeholder="${esc(cfg.rules.p2)}"`)}${f(i,"prov","Provisio %",`inputmode="decimal" placeholder="${esc(cfg.rules.prov)}"`)}</div></details>
+  </div>`).join("");
+}
+
+/* ---------- events ---------- */
+const file=document.getElementById("file");
+document.getElementById("pick").onclick=()=>file.click();
+file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.value=""; };
+const cardsEl=document.getElementById("cards");
+cardsEl.addEventListener("click",e=>{
+  const s=e.target.closest("[data-send]"); if(s){ send(+s.dataset.send); return; }
+  const v=e.target.closest("[data-save]"); if(v){ saveCombined(+v.dataset.save); return; }
+  const o=e.target.closest("[data-opened]"); if(o){ const i=+o.dataset.opened; sent[i]="Viesti avattu"; setTimeout(render,1500); return; }
+  const c=e.target.closest("[data-copy]"); if(c){ const [i,f]=c.dataset.copy.split(":"); copy(message(+i)[f],+i); }
+});
+cardsEl.addEventListener("change",e=>{ const t=e.target; if(!t.dataset.k) return; const v=pnum(t.value.replace(/\s/g,"")); if(isNaN(v)) return; state.reports[+t.dataset.i][t.dataset.k]=v; render(); });
+document.getElementById("renters").addEventListener("input",e=>{ const t=e.target; if(!t.dataset.k) return; cfg.renters[+t.dataset.r][t.dataset.k]=t.value; save(); render(); importInfo(); });
+document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
+{ const b=document.getElementById("reset"); let armed=null; b.onclick=()=>{ if(!armed){ b.textContent="Vahvista palautus"; armed=setTimeout(()=>{armed=null;b.textContent="Palauta oletukset";},4000); return; } clearTimeout(armed); armed=null; b.textContent="Palauta oletukset"; cfg=JSON.parse(JSON.stringify(DEFAULTS)); save(); bindSettings(); render(); }; }
+{ const b=document.getElementById("clearall"); let armed=null; b.onclick=()=>{ if(!armed){ b.textContent="Vahvista: tyhjennä"; armed=setTimeout(()=>{armed=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(armed); armed=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in sent) delete sent[k]; document.getElementById("status").textContent="Tyhjennetty. Valitse uudet raportit."; render(); }; }
+function importInfo(){ document.getElementById("importinfo").textContent = cfg.renters.length ? `Vuokralaisia ${cfg.renters.length}: ${cfg.renters.map(r=>firstName(r.name)||r.timma).join(", ")}. Kirjanpito ${cfg.mail.cc||"puuttuu"}.` : "Vuokralaisia ei ole vielä. Tuo asetustiedosto hemma-asetukset.json (saat sen Claudelta) tai lisää vuokralaiset alempana käsin."; }
+document.getElementById("importbtn").onclick=()=>document.getElementById("importfile").click();
+document.getElementById("importfile").onchange=async e=>{ const f=e.target.files[0], n=document.getElementById("importnote"); e.target.value=""; if(!f) return;
+  try{ const j=JSON.parse(await f.text()); if(!j.rules||!Array.isArray(j.renters)) throw new Error("ei asetustiedosto"); cfg={rules:{...DEFAULTS.rules,...j.rules}, sender:{...DEFAULTS.sender,...(j.sender||{})}, renters:j.renters, mail:{...DEFAULTS.mail,...(j.mail||{})}}; save(); bindSettings(); render(); importInfo(); n.className="note"; n.textContent="Asetukset tuotu."; }
+  catch(err){ n.className="note err"; n.textContent="Tiedostoa ei voitu lukea: "+err.message; } };
+cfg=load(); bindSettings(); renderMode(); render(); importInfo();
+</script>
+
+</body>
+</html>
