@@ -1067,7 +1067,7 @@ function renderRenters(){
   const f=(i,k,l,extra="")=>`<label>${l}<input id="r${k}-${i}" data-r="${i}" data-k="${k}" value="${esc(cfg.renters[i][k]??"")}" ${extra}></label>`;
   document.getElementById("renters").innerHTML=cfg.renters.map((r,i)=>`<div class="renter">
     <div class="renterhead"><b>${esc(r.name||r.timma||"Uusi vuokralainen")}</b><button type="button" class="ghost small" data-del="${i}">Poista</button></div>
-    <div class="grid3">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Kopio (esim. kirjanpitäjä)",'placeholder="ei kopiota"')}${f(i,"addr","Osoite")}${f(i,"city","Postitoimipaikka")}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
+    <div class="grid3">${f(i,"timma","Nimi Timmassa")}${f(i,"name","Nimi laskelmassa")}${f(i,"email","Sähköposti",'type="email"')}${f(i,"cc","Sähköpostin kopio (CC)",'placeholder="ei kopiota"')}${f(i,"addr","Osoite")}${f(i,"city","Postitoimipaikka")}${f(i,"ytun","Y-tunnus")}${f(i,"iban","Tilinumero")}</div>
     <details><summary>Omat säännöt</summary><div class="grid2">${f(i,"cut","Oma raja €",`inputmode="decimal" placeholder="${esc(cfg.rules.cut)}"`)}${f(i,"p1","Vuokra % rajaan",`inputmode="decimal" placeholder="${esc(cfg.rules.p1)}"`)}${f(i,"p2","Vuokra % yli",`inputmode="decimal" placeholder="${esc(cfg.rules.p2)}"`)}${f(i,"prov","Provisio %",`inputmode="decimal" placeholder="${esc(cfg.rules.prov)}"`)}</div></details>
   </div>`).join("");
 }
@@ -1151,7 +1151,7 @@ document.getElementById("timmaout").onclick=()=>{ if(!(A&&A.timmaLogout)) return
 document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.7":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.7.2":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
