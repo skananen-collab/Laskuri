@@ -348,7 +348,7 @@ function save(){ if(!editing) persist(); }
 function persist(){ const t=JSON.stringify(cfg,null,2); try{ localStorage.setItem(KEY,t); }catch(e){} try{ if(A) A.saveConfig(t); }catch(e){} }
 const H = window.chrome&&chrome.webview ? chrome.webview.hostObjects.Hemma : null; // async proxy, for dialogs
 const PLAT = H ? "win" : A ? "android" : "ios"; document.documentElement.dataset.plat=PLAT;
-const VERSION = {win:"2.4.1", android:"2.9.3", ios:"2.3"}[PLAT];
+const VERSION = {win:"2.4.2", android:"2.9.4", ios:"2.3"}[PLAT];
 const PLATNAME = {win:"Windowsille", android:"Androidille", ios:"iPhonelle"}[PLAT];
 function folderBase(){ return (cfg.files&&cfg.files.folder)||(A?A.defaultFolder():""); }
 function showFolder(){ const el=document.getElementById("folderpath"); if(el) el.textContent=folderBase()||"(ei käytössä)"; }
