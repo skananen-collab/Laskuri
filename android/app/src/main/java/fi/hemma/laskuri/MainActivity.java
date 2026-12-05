@@ -292,6 +292,17 @@ public class MainActivity extends Activity {
         public String defaultFolder() { String n = prefs().getString("treeName", ""); return n.isEmpty() ? "Lataukset/Hemma" : n; }
 
         @JavascriptInterface
+        public void timmaLogout(String origin) {
+            runOnUiThread(() -> {
+                android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+                cm.removeAllCookies(null);
+                cm.flush();
+                if (origin != null && !origin.isEmpty()) android.webkit.WebStorage.getInstance().deleteOrigin(origin);
+                web.clearCache(true);
+            });
+        }
+
+        @JavascriptInterface
         public void pickFolder() {
             runOnUiThread(() -> {
                 try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION), KANSIO); }
