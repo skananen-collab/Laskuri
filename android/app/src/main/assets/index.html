@@ -134,6 +134,7 @@ body.lock{overflow:hidden}
     <div class="drop" id="pick" role="button" tabindex="0">
       <b>Pudota PDF:t tähän tai valitse tiedostot</b>
     </div>
+    <div class="row onlyandroid" id="timmarow" style="margin-top:10px"><button type="button" class="ghost" id="timmamain" style="width:100%">Hae Timmasta</button></div>
     <input type="file" id="file" accept="application/pdf" multiple hidden>
     <div class="status" id="status">Ei vielä raportteja. Laskelmat näkyvät, kun lataat raportit.</div>
     <div id="loaded" hidden></div>
@@ -241,6 +242,7 @@ body.lock{overflow:hidden}
       </div>
 
       <div class="pane onlyandroid" data-pane="timma" hidden>
+        <label class="check"><input type="checkbox" id="x-timmaon"> Hae Timmasta -nappi laskurissa</label>
         <div class="grid2"><label>Timman osoite<input id="x-timma" type="url" autocomplete="off"></label></div>
         <div class="row"><button type="button" id="timmaopen">Avaa Timma</button></div>
       </div>
@@ -747,7 +749,7 @@ const DEFAULTS = {
   renters:[],
   mail:{cc:"", sign:"Samuel", ccName:"", from:"Hemma"},
   files:{folder:""},
-  timma:{url:"https://pro.timma.fi"}
+  timma:{url:"https://pro.timma.fi", on:true}
 };
 const TEXTS={rsub:"Vuokratuolin laskelma {kausi}", rbody:"Hei {etunimi},\n\nliitteenä vuokratuolin laskelma ja Timman myyntiraporttisi ajalta {kausi}.\n\n-{allekirjoitus}",
   tsub:"Hemman raportit ja laskelmat {kuukausi}", tbody:"Hei {kirjanpitäjä},\n\ntässä Hemman raportit ja laskelmat {kuukausi}.\n\n-{allekirjoitus}"};
@@ -977,6 +979,7 @@ function share(id){
 function line(l,a,cls=""){ return `<tr class="${cls}"><td>${esc(l)}</td><td>${num(a[0])}</td><td>${num(a[2])}</td></tr>`; }
 function chip(id){ const s=status[id]; return `<span class="chip ${s?esc(s.cls||""):""}" id="st-${id}" ${s?"":"hidden"}>${s?esc(s.text):""}</span>`; }
 function render(){
+  { const tr=document.getElementById("timmarow"); if(tr) tr.hidden=!((cfg.timma||{}).on!==false); }
   const openD=new Set([...document.querySelectorAll("#cards details[open]")].map(d=>d.dataset.d));
   _render(); document.querySelectorAll("#cards details[data-d]").forEach(d=>{ if(openD.has(d.dataset.d)) d.open=true; });
   updateSendButtons();
@@ -1040,6 +1043,7 @@ function updateSendButtons(){
 /* ---------- settings ---------- */
 function bindSettings(){
   cfg.timma={...DEFAULTS.timma,...(cfg.timma||{})};
+  { const t=document.getElementById("x-timmaon"); t.checked=cfg.timma.on!==false; t.onchange=()=>{ cfg.timma.on=t.checked; save(); render(); }; }
   const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"],"m-ccName":["mail","ccName"],"m-from":["mail","from"],"t-rsub":["mail","rsub"],"t-rbody":["mail","rbody"],"t-tsub":["mail","tsub"],"t-tbody":["mail","tbody"],"a-user":["acct","user"],"a-host":["acct","host"],"a-port":["acct","port"],"a-test":["acct","test"],"x-timma":["timma","url"]};
   for(const k of Object.keys(TEXTS)) if(!cfg.mail[k]) cfg.mail[k]=TEXTS[k];
   for(const [id,[g,k]] of Object.entries(map)){ const el=document.getElementById(id); el.value=g==="rules"?String(cfg[g][k]).replace(".",","):(cfg[g][k]??"");
@@ -1135,9 +1139,10 @@ document.getElementById("cf-send").onclick=()=>{ closeConfirm(); runSend(cfTest)
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!document.getElementById("confirm").hidden) closeConfirm(); });
 document.getElementById("a-clear").onclick=()=>{ if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
 cfg=load();
+document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.4":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.5":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
