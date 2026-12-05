@@ -17,7 +17,11 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.Toast;
+import android.graphics.Color;
+import android.view.Gravity;
 
 import androidx.core.content.FileProvider;
 import androidx.security.crypto.EncryptedSharedPreferences;
@@ -59,13 +63,35 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
-        setContentView(web);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(web);
+        final long alku = System.currentTimeMillis();
+        final ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.hemma_logo);
+        logo.setBackgroundColor(Color.WHITE);
+        logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int px = (int) (260 * getResources().getDisplayMetrics().density);
+        logo.setPadding(0, 0, 0, 0);
+        logo.setAdjustViewBounds(false);
+        FrameLayout kansi = new FrameLayout(this);
+        kansi.setBackgroundColor(Color.WHITE);
+        kansi.addView(logo, new FrameLayout.LayoutParams(px, px, Gravity.CENTER));
+        kansi.setClickable(true);
+        if (savedInstanceState == null) root.addView(kansi);
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (kansi.getParent() == null) return;
+                long odota = Math.max(0, 1500 - (System.currentTimeMillis() - alku));
+                kansi.postDelayed(() -> kansi.animate().alpha(0f).setDuration(400)
+                        .withEndAction(() -> root.removeView(kansi)).start(), odota);
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 if (url.startsWith("file:///android_asset/")) return false;

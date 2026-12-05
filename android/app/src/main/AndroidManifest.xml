@@ -6,7 +6,7 @@
         android:label="Hemma laskuri"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:theme="@style/Hemma">
         <activity
             android:name=".MainActivity"
             android:exported="true"
