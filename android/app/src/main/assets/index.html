@@ -117,6 +117,11 @@ body.lock{overflow:hidden}
 .settingshead{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .sales{display:block;color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:.9rem}
+html[data-plat="android"] .top{position:sticky;top:0;z-index:20;background:var(--bg);margin:-18px -16px 0;padding:12px 16px;align-items:center;border-bottom:1px solid var(--line)}
+html[data-plat="android"] .top .lead,html[data-plat="android"] .gear span{display:none}
+html[data-plat="android"] .gear{border:none;padding:6px}
+.amount{flex:none}
+@media (max-width:600px){.grid3{grid-template-columns:1fr 1fr}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tab{flex:none}.modalfoot #dirty{display:none}}
 </style>
 </head>
 <body>
@@ -252,9 +257,10 @@ body.lock{overflow:hidden}
         <p class="muted">Lähetetyt laskelmat ja raportit tallentuvat tänne, jokainen kuukausi omaan alikansioonsa (esim. 2026-11).</p>
         <p id="folderpath" style="margin:0;overflow-wrap:anywhere;font-size:.92rem"></p>
         <div class="row">
-          <button type="button" class="ghost small noandroid" id="folderpick">Vaihda kansio</button>
+          <button type="button" class="ghost small" id="folderpick">Vaihda kansio</button>
           <button type="button" class="ghost small noandroid" id="folderopen">Avaa kansio</button>
         </div></div>
+        <label class="check onlyandroid"><input type="checkbox" id="x-selfcopy"> Kopio lähetetyistä omaan sähköpostiin</label>
         <h3 id="movehead">Siirto toiselle koneelle</h3>
         <p class="muted" id="importinfo"></p>
         <div class="row">
@@ -948,7 +954,7 @@ function runSend(test){
   ids.forEach(id=>setStatus(id, test?"Testi jonossa":"Jonossa", ""));
   window.__mode=test?"test":"real";
   // Give the page a moment to paint before the (synchronous) PDF packing.
-  setTimeout(()=>{ try{ A.sendAll(JSON.stringify({fromName:cfg.mail.from||"", messages:ids.map(id=>packed(id,test))})); }catch(e){ busy=false; updateSendButtons(); note.className="note err"; note.textContent="Lähetys ei käynnistynyt: "+e.message; } },50);
+  setTimeout(()=>{ try{ A.sendAll(JSON.stringify({selfCopy:!test&&!!cfg.files.selfCopy, fromName:cfg.mail.from||"", messages:ids.map(id=>packed(id,test))})); }catch(e){ busy=false; updateSendButtons(); note.className="note err"; note.textContent="Lähetys ei käynnistynyt: "+e.message; } },50);
 }
 window.hemmaSendResult=(id,ok,text)=>{ const t=window.__mode==="test"; setStatus(id, ok?(t?"Testi lähetetty":"Lähetetty"):"Virhe: "+text, ok?"good":"bad"); };
 window.hemmaSendDone=(okCount,failCount)=>{
@@ -1043,6 +1049,7 @@ function updateSendButtons(){
 /* ---------- settings ---------- */
 function bindSettings(){
   cfg.timma={...DEFAULTS.timma,...(cfg.timma||{})};
+  { const t=document.getElementById("x-selfcopy"); t.checked=!!cfg.files.selfCopy; t.onchange=()=>{ cfg.files.selfCopy=t.checked; save(); }; }
   { const t=document.getElementById("x-timmaon"); t.checked=cfg.timma.on!==false; t.onchange=()=>{ cfg.timma.on=t.checked; save(); render(); }; }
   const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"],"m-ccName":["mail","ccName"],"m-from":["mail","from"],"t-rsub":["mail","rsub"],"t-rbody":["mail","rbody"],"t-tsub":["mail","tsub"],"t-tbody":["mail","tbody"],"a-user":["acct","user"],"a-host":["acct","host"],"a-port":["acct","port"],"a-test":["acct","test"],"x-timma":["timma","url"]};
   for(const k of Object.keys(TEXTS)) if(!cfg.mail[k]) cfg.mail[k]=TEXTS[k];
@@ -1142,7 +1149,7 @@ cfg=load();
 document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.5":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.6":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
@@ -1161,7 +1168,8 @@ document.getElementById("exportbtn").onclick=async()=>{ const n=document.getElem
     if(A&&A.exportConfig){ const p=A.exportConfig(txt); n.className=p[0]==="!"?"note err":"note"; n.textContent=p[0]==="!"?"Vienti epäonnistui: "+p.slice(1):"Asetukset tallennettu: "+p; return; }
     try{ await navigator.share({files:[new File([txt],"hemma-asetukset.json",{type:"application/json"})]}); }catch(e){} return; }
   const p=await H.exportConfig(JSON.stringify(out,null,2)); if(p){ n.className="note"; n.textContent="Asetukset tallennettu: "+p; } };
-document.getElementById("folderpick").onclick=async()=>{ if(!H) return; const p=await H.pickFolder(folderBase()); if(p){ cfg.files.folder=p; save(); showFolder(); } };
+window.hemmaFolderPicked=p=>{ cfg.files.folder=p; save(); showFolder(); };
+document.getElementById("folderpick").onclick=async()=>{ if(A&&A.pickFolder){ A.pickFolder(); return; } if(!H) return; const p=await H.pickFolder(folderBase()); if(p){ cfg.files.folder=p; save(); showFolder(); } };
 document.getElementById("folderopen").onclick=()=>{ if(A) A.openFolder(cfg.files.folder||"",""); };
 document.getElementById("openfolder").onclick=()=>{ if(A) A.openFolder(cfg.files.folder||"", state.reports.length||state.extras.length?monthTag():""); };
 document.getElementById("saveall").onclick=()=>{ const note=document.getElementById("sendnote");

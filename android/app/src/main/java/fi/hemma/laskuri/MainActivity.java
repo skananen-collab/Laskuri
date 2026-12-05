@@ -68,16 +68,14 @@ public class MainActivity extends Activity {
         final long alku = System.currentTimeMillis();
         final ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.hemma_logo);
-        logo.setBackgroundColor(Color.WHITE);
-        logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int px = (int) (260 * getResources().getDisplayMetrics().density);
-        logo.setPadding(0, 0, 0, 0);
-        logo.setAdjustViewBounds(false);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setAdjustViewBounds(true);
         FrameLayout kansi = new FrameLayout(this);
-        kansi.setBackgroundColor(Color.WHITE);
-        kansi.addView(logo, new FrameLayout.LayoutParams(px, px, Gravity.CENTER));
+        kansi.setBackgroundColor(Color.BLACK);
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        kansi.addView(logo, new FrameLayout.LayoutParams((int) (sw * 0.85), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         kansi.setClickable(true);
-        if (savedInstanceState == null) root.addView(kansi);
+        if (savedInstanceState == null) root.addView(kansi); else palkit();
         setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -90,7 +88,7 @@ public class MainActivity extends Activity {
                 if (kansi.getParent() == null) return;
                 long odota = Math.max(0, 3000 - (System.currentTimeMillis() - alku));
                 kansi.postDelayed(() -> kansi.animate().alpha(0f).setDuration(400)
-                        .withEndAction(() -> root.removeView(kansi)).start(), odota);
+                        .withEndAction(() -> { root.removeView(kansi); palkit(); }).start(), odota);
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -145,9 +143,69 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
+    /** Status and navigation bar colours to match the page after the splash. */
+    private void palkit() {
+        boolean yo = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int c = yo ? Color.parseColor("#12171a") : Color.parseColor("#f3f5f6");
+        getWindow().setStatusBarColor(c);
+        getWindow().setNavigationBarColor(c);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+        int f = getWindow().getDecorView().getSystemUiVisibility();
+        if (yo) f &= ~(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        else f |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(f);
+    }
+
+    private static final int KANSIO = 2;
+
+    private SharedPreferences prefs() { return getSharedPreferences("hemma", MODE_PRIVATE); }
+
+    /** Finds or creates a child folder in a SAF tree; returns its document uri. */
+    private Uri aliKansio(Uri tree, Uri parentDoc, String name) throws Exception {
+        ContentResolver cr = getContentResolver();
+        Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, android.provider.DocumentsContract.getDocumentId(parentDoc));
+        try (android.database.Cursor c = cr.query(kids, new String[]{android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME, android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+            while (c != null && c.moveToNext())
+                if (name.equals(c.getString(1)) && android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))
+                    return android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+        }
+        return android.provider.DocumentsContract.createDocument(cr, parentDoc, android.provider.DocumentsContract.Document.MIME_TYPE_DIR, name);
+    }
+
+    /** Writes files into the folder the user picked (+ sub); null if no folder picked. */
+    private String writeTree(String sub, JSONArray files) {
+        String t = prefs().getString("tree", "");
+        if (t.isEmpty()) return null;
+        try {
+            Uri tree = Uri.parse(t);
+            Uri dir = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree));
+            if (!sub.isEmpty()) dir = aliKansio(tree, dir, sub);
+            ContentResolver cr = getContentResolver();
+            for (int k = 0; k < files.length(); k++) {
+                JSONObject f = files.getJSONObject(k);
+                String name = f.getString("name");
+                Uri u = android.provider.DocumentsContract.createDocument(cr, dir, name.endsWith(".json") ? "application/json" : "application/pdf", name);
+                if (u == null) return "!tiedostoa " + name + " ei voitu luoda";
+                try (OutputStream out = cr.openOutputStream(u)) { out.write(Base64.decode(f.getString("b64"), Base64.DEFAULT)); }
+            }
+            return prefs().getString("treeName", "") + (sub.isEmpty() ? "" : "/" + sub);
+        } catch (Exception e) { return "!" + e.getMessage(); }
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == KANSIO) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            Uri tree = data.getData();
+            try { getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+            String id = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            String nimi = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+            if (nimi.isEmpty()) nimi = "Puhelin";
+            prefs().edit().putString("tree", tree.toString()).putString("treeName", nimi).apply();
+            web.evaluateJavascript("window.hemmaFolderPicked&&hemmaFolderPicked(" + JSONObject.quote(nimi) + ")", null);
+            return;
+        }
         if (req != PICK || pickCallback == null) return;
         Uri[] result = null;
         if (res == RESULT_OK && data != null) {
@@ -231,7 +289,15 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String defaultFolder() { return "Lataukset/Hemma"; }
+        public String defaultFolder() { String n = prefs().getString("treeName", ""); return n.isEmpty() ? "Lataukset/Hemma" : n; }
+
+        @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(() -> {
+                try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION), KANSIO); }
+                catch (Exception e) { toast("Kansion valinta ei auennut"); }
+            });
+        }
 
         /** {folder, sub, open, files:[{name,b64}]} -> saved under Download/Hemma/<sub>. */
         @JavascriptInterface
@@ -239,6 +305,8 @@ public class MainActivity extends Activity {
             try {
                 JSONObject o = new JSONObject(json);
                 String sub = o.optString("sub", "");
+                String r = writeTree(sub, o.getJSONArray("files"));
+                if (r != null) return r;
                 return writeDownloads("Hemma" + (sub.isEmpty() ? "" : "/" + sub), o.getJSONArray("files"));
             } catch (Exception e) { return "!" + e.getMessage(); }
         }
@@ -341,6 +409,7 @@ public class MainActivity extends Activity {
                     });
                     JSONObject root = new JSONObject(json);
                     JSONArray msgs = root.getJSONArray("messages");
+                    final boolean selfCopy = root.optBoolean("selfCopy", false);
                     final String fromName = root.optString("fromName", "").trim().isEmpty() ? "Hemma" : root.optString("fromName").trim();
                     Transport t = session.getTransport("smtp");
                     t.connect();
@@ -354,6 +423,7 @@ public class MainActivity extends Activity {
                                 mm.setRecipients(Message.RecipientType.TO, InternetAddress.parse(m.getString("to")));
                                 String cc = m.optString("cc");
                                 if (!cc.trim().isEmpty()) mm.setRecipients(Message.RecipientType.CC, InternetAddress.parse(cc));
+                                if (selfCopy) mm.setRecipients(Message.RecipientType.BCC, InternetAddress.parse(user));
                                 mm.setSubject(m.getString("subject"), "UTF-8");
                                 MimeMultipart mp = new MimeMultipart();
                                 MimeBodyPart text = new MimeBodyPart();
