@@ -20,6 +20,7 @@
         <activity
             android:name=".TimmaActivity"
             android:theme="@style/HemmaTimma"
+            android:process=":timma"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize" />

@@ -29,6 +29,8 @@ public class TimmaActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // own WebView data (cookies, storage) so that logging out of Timma can wipe it all without touching the calculator
+        try { WebView.setDataDirectorySuffix("timma"); } catch (Exception ignored) { }
         web = new WebView(this);
         setContentView(web);
         if (getActionBar() != null) { getActionBar().setTitle("Laskuri"); getActionBar().setDisplayHomeAsUpEnabled(true); }
@@ -82,7 +84,14 @@ public class TimmaActivity extends Activity {
                 }).start();
             }
         });
-        if (b != null) web.restoreState(b);
+        File ulos = new File(getFilesDir(), "timma-ulos");
+        if (ulos.exists()) {
+            ulos.delete();
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            web.clearCache(true);
+            web.clearHistory();
+            cm.removeAllCookies(ok -> { cm.flush(); web.loadUrl(getIntent().getStringExtra("url")); });
+        } else if (b != null) web.restoreState(b);
         else web.loadUrl(getIntent().getStringExtra("url"));
     }
 

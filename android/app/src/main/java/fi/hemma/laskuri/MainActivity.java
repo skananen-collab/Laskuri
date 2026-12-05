@@ -293,13 +293,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void timmaLogout(String origin) {
-            runOnUiThread(() -> {
-                android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
-                cm.removeAllCookies(null);
-                cm.flush();
-                if (origin != null && !origin.isEmpty()) android.webkit.WebStorage.getInstance().deleteOrigin(origin);
-                web.clearCache(true);
-            });
+            try { new FileOutputStream(new File(getFilesDir(), "timma-ulos")).close(); } catch (Exception ignored) { }
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null && am.getRunningAppProcesses() != null)
+                for (android.app.ActivityManager.RunningAppProcessInfo pi : am.getRunningAppProcesses())
+                    if (pi.processName.endsWith(":timma")) android.os.Process.killProcess(pi.pid);
         }
 
         @JavascriptInterface
