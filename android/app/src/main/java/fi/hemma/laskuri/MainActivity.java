@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 if (kansi.getParent() == null) return;
-                long odota = Math.max(0, 1500 - (System.currentTimeMillis() - alku));
+                long odota = Math.max(0, 3000 - (System.currentTimeMillis() - alku));
                 kansi.postDelayed(() -> kansi.animate().alpha(0f).setDuration(400)
                         .withEndAction(() -> root.removeView(kansi)).start(), odota);
             }
