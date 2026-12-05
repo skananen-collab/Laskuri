@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setAdjustViewBounds(true);
         FrameLayout kansi = new FrameLayout(this);
-        kansi.setBackgroundColor(Color.parseColor("#134B52"));
+        kansi.setBackgroundColor(Color.WHITE);
         int sw = getResources().getDisplayMetrics().widthPixels;
         kansi.addView(logo, new FrameLayout.LayoutParams((int) (sw * 0.72), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         kansi.setClickable(true);
