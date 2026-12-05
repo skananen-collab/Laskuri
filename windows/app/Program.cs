@@ -122,10 +122,124 @@ namespace HemmaLaskuri
                 try { Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true }); } catch { }
         }
 
+        TimmaForm timma;
+        static string TimmaFlag => Path.Combine(Program.LocalDir, "timma-ulos");
+
+        public void OpenTimma(string url)
+        {
+            if (timma != null && !timma.IsDisposed) { if (timma.WindowState == FormWindowState.Minimized) timma.WindowState = FormWindowState.Normal; timma.Activate(); return; }
+            timma = new TimmaForm(this, url, File.Exists(TimmaFlag));
+            try { File.Delete(TimmaFlag); } catch { }
+            timma.Show();
+        }
+
+        public void TimmaLogout()
+        {
+            if (timma != null && !timma.IsDisposed) timma.Logout();
+            else try { File.WriteAllText(TimmaFlag, "1"); } catch { }
+        }
+
         public void Js(string code)
         {
             if (IsDisposed) return;
             BeginInvoke((Action)(() => { try { web.CoreWebView2?.ExecuteScriptAsync(code); } catch { } }));
+        }
+    }
+
+    /// Timma web in its own window and its own browser data (cookies), so logging out can wipe it.
+    /// The user logs in himself; every PDF he opens or downloads there is handed to the calculator.
+    public class TimmaForm : Form
+    {
+        readonly Microsoft.Web.WebView2.WinForms.WebView2 web;
+        readonly MainForm main;
+        readonly string start;
+        readonly bool wipe;
+        readonly HashSet<string> seen = new HashSet<string>();
+        int added;
+        static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+
+        public TimmaForm(MainForm m, string url, bool wipeFirst)
+        {
+            main = m; start = url; wipe = wipeFirst;
+            Text = "Timma";
+            try { Icon = m.Icon; } catch { }
+            var wa = Screen.PrimaryScreen.WorkingArea;
+            Size = new Size(Math.Min(1200, wa.Width - 60), Math.Min(900, wa.Height - 60));
+            StartPosition = FormStartPosition.CenterScreen;
+            web = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill };
+            Controls.Add(web);
+            Load += async (s, e) => await Init();
+        }
+
+        async System.Threading.Tasks.Task Init()
+        {
+            try
+            {
+                var env = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.LocalDir, "TimmaWebView2"));
+                await web.EnsureCoreWebView2Async(env);
+                var core = web.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                if (wipe) await core.Profile.ClearBrowsingDataAsync();
+                core.NewWindowRequested += (s, e) => { e.Handled = true; core.Navigate(e.Uri); };
+                core.DocumentTitleChanged += (s, e) => { if (added == 0) Text = "Timma"; };
+                core.DownloadStarting += (s, e) =>
+                {
+                    string name = Path.GetFileName(e.ResultFilePath);
+                    string dir = Path.Combine(Path.GetTempPath(), "HemmaTimma");
+                    Directory.CreateDirectory(dir);
+                    string tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+                    e.ResultFilePath = tmp;
+                    e.Handled = true;
+                    var op = e.DownloadOperation;
+                    op.StateChanged += (s2, e2) =>
+                    {
+                        if (op.State == Microsoft.Web.WebView2.Core.CoreWebView2DownloadState.InProgress) return;
+                        try { if (op.State == Microsoft.Web.WebView2.Core.CoreWebView2DownloadState.Completed) Add(name, File.ReadAllBytes(tmp)); } catch { }
+                        try { File.Delete(tmp); } catch { }
+                    };
+                };
+                core.WebResourceResponseReceived += async (s, e) =>
+                {
+                    try
+                    {
+                        var h = e.Response.Headers;
+                        if (!h.Contains("Content-Type") || h.GetHeader("Content-Type").IndexOf("pdf", StringComparison.OrdinalIgnoreCase) < 0) return;
+                        string cd = h.Contains("Content-Disposition") ? h.GetHeader("Content-Disposition") : "";
+                        var mt = System.Text.RegularExpressions.Regex.Match(cd, "filename\\*?=(?:UTF-8'')?\"?([^\";]+)");
+                        string name = mt.Success ? Uri.UnescapeDataString(mt.Groups[1].Value) : Path.GetFileName(new Uri(e.Request.Uri).AbsolutePath);
+                        using (var st = await e.Response.GetContentAsync())
+                        {
+                            if (st == null) return;
+                            using (var ms = new MemoryStream()) { st.CopyTo(ms); Add(name, ms.ToArray()); }
+                        }
+                    }
+                    catch { }
+                };
+                core.Navigate(start);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Timma ei auennut: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Close();
+            }
+        }
+
+        void Add(string name, byte[] data)
+        {
+            if (data == null || data.Length < 5 || data[0] != '%' || data[1] != 'P' || data[2] != 'D' || data[3] != 'F') return;
+            string key;
+            using (var sha = SHA256.Create()) key = Convert.ToBase64String(sha.ComputeHash(data));
+            if (!seen.Add(key)) return;
+            if (string.IsNullOrWhiteSpace(name)) name = "timma.pdf";
+            if (!name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) name += ".pdf";
+            main.Js("window.hemmaTimmaPdfs&&hemmaTimmaPdfs([{name:" + Json.Serialize(name) + ",data:'" + Convert.ToBase64String(data) + "'}])");
+            added++;
+            Text = "Timma · lisätty laskuriin " + added + " · " + name;
+        }
+
+        public async void Logout()
+        {
+            try { await web.CoreWebView2.Profile.ClearBrowsingDataAsync(); seen.Clear(); added = 0; Text = "Timma"; web.CoreWebView2.Navigate(start); } catch { }
         }
     }
 
@@ -240,6 +354,9 @@ namespace HemmaLaskuri
         }
 
         // Android compatibility: per-card "share" saves that card's attachments and opens the folder.
+        public void openTimma(string url) { form.BeginInvoke((Action)(() => form.OpenTimma(url))); }
+        public void timmaLogout(string origin) { form.BeginInvoke((Action)(() => form.TimmaLogout())); }
+
         public void share(string json) { }
         public void archive(string json) { }
 
@@ -339,6 +456,7 @@ namespace HemmaLaskuri
                     ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
                     var data = Json.Deserialize<Dictionary<string, object>>(json);
                     string fromName = Str(data, "fromName");
+                    bool selfCopy = data.ContainsKey("selfCopy") && data["selfCopy"] is bool b && b;
                     using (var smtp = new SmtpClient(host, port) { EnableSsl = true, Credentials = new NetworkCredential(user, pass), Timeout = 120000 })
                     {
                         foreach (Dictionary<string, object> m in (System.Collections.IEnumerable)data["messages"])
@@ -351,6 +469,7 @@ namespace HemmaLaskuri
                                     mail.From = string.IsNullOrEmpty(fromName) ? new MailAddress(user) : new MailAddress(user, fromName, Encoding.UTF8);
                                     AddList(mail.To, Str(m, "to"));
                                     AddList(mail.CC, Str(m, "cc"));
+                                    if (selfCopy) AddList(mail.Bcc, user);
                                     mail.Subject = Str(m, "subject"); mail.SubjectEncoding = Encoding.UTF8;
                                     mail.Body = Str(m, "body"); mail.BodyEncoding = Encoding.UTF8;
                                     foreach (Dictionary<string, object> f in (System.Collections.IEnumerable)m["files"])
