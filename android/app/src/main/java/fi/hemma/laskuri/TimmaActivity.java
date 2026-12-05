@@ -31,6 +31,7 @@ public class TimmaActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         setContentView(web);
+        if (getActionBar() != null) { getActionBar().setTitle("Laskuri"); getActionBar().setDisplayHomeAsUpEnabled(true); }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -103,6 +104,12 @@ public class TimmaActivity extends Activity {
 
     @Override
     protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
+
+    @Override
+    public boolean onOptionsItemSelected(android.view.MenuItem item) {
+        if (item.getItemId() == android.R.id.home) { finish(); return true; }
+        return super.onOptionsItemSelected(item);
+    }
 
     @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else finish(); }
