@@ -10,8 +10,8 @@ android {
         applicationId "fi.hemma.laskuri"
         minSdk 29
         targetSdk 34
-        versionCode 18
-        versionName "2.9.1"
+        versionCode 19
+        versionName "2.9.2"
     }
 
     // Signing key: a local hemma-avain.jks (PC build) or the HEMMA_KEYSTORE file given by the build server.

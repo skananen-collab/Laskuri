@@ -267,9 +267,10 @@ html[data-plat="android"] .gear{border:none;padding:6px}
 
       <div class="pane" data-pane="files" hidden>
         <div class="noios" style="display:grid;gap:14px"><h3>Tallennuskansio</h3>
-        <p class="muted">Lähetetyt laskelmat ja raportit tallentuvat tänne, jokainen kuukausi omaan alikansioonsa (esim. 2026-11).</p>
-        <p id="folderpath" style="margin:0;overflow-wrap:anywhere;font-size:.92rem"></p>
-        <div class="row">
+        <label class="check onlyandroid"><input type="checkbox" id="x-phonecopy"> Tallenna lähetetyt puhelimeen</label>
+        <p class="muted folderbit">Lähetetyt laskelmat ja raportit tallentuvat tänne, jokainen kuukausi omaan alikansioonsa (esim. 2026-11).</p>
+        <p id="folderpath" class="folderbit" style="margin:0;overflow-wrap:anywhere;font-size:.92rem"></p>
+        <div class="row folderbit">
           <button type="button" class="ghost small" id="folderpick">Vaihda kansio</button>
           <button type="button" class="ghost small noandroid" id="folderopen">Avaa kansio</button>
         </div></div>
@@ -974,7 +975,7 @@ function runSend(test){
 window.hemmaSendResult=(id,ok,text)=>{ const t=window.__mode==="test"; setStatus(id, ok?(t?"Testi lähetetty":"Lähetetty"):"Virhe: "+text, ok?"good":"bad"); };
 window.hemmaSendDone=(okCount,failCount)=>{
   window.__saved="";
-  if(window.__mode!=="test" && okCount){ try{ const r=saveToFolder(attachments("t").map(a=>({name:a.name,b64:b64(a.bytes)})), false); if(r&&r[0]!=="!") window.__saved=r; }catch(e){} }
+  if(window.__mode!=="test" && okCount && cfg.files.phoneCopy!==false){ try{ const r=saveToFolder(attachments("t").map(a=>({name:a.name,b64:b64(a.bytes)})), false); if(r&&r[0]!=="!") window.__saved=r; }catch(e){} }
   busy=false; const t=window.__mode==="test", note=document.getElementById("sendnote");
   note.className=failCount?"note err":"note";
   note.textContent = failCount ? `${okCount} lähti, ${failCount} epäonnistui. Korjaa ja paina uudelleen; jo lähteneet lähtevät silloin uudestaan.`
@@ -1065,6 +1066,7 @@ function updateSendButtons(){
 function bindSettings(){
   cfg.timma={...DEFAULTS.timma,...(cfg.timma||{})};
   { const u=(cfg.acct&&cfg.acct.user)||""; document.getElementById("x-selfaddr").textContent=u; }
+  { const t=document.getElementById("x-phonecopy"), sh=()=>document.querySelectorAll(".folderbit").forEach(e=>e.hidden=PLAT==="android"&&!t.checked); t.checked=cfg.files.phoneCopy!==false; sh(); t.onchange=()=>{ cfg.files.phoneCopy=t.checked; save(); sh(); }; }
   { const t=document.getElementById("x-selfcopy"); t.checked=!!cfg.files.selfCopy; t.onchange=()=>{ cfg.files.selfCopy=t.checked; save(); }; }
   { const t=document.getElementById("x-timmaon"); t.checked=cfg.timma.on!==false; t.onchange=()=>{ cfg.timma.on=t.checked; save(); render(); }; }
   const map={"r-alv":["rules","alv"],"r-cut":["rules","cut"],"r-p1":["rules","p1"],"r-p2":["rules","p2"],"r-prov":["rules","prov"],"s-name":["sender","name"],"s-addr":["sender","addr"],"s-city":["sender","city"],"s-ytun":["sender","ytun"],"m-cc":["mail","cc"],"m-sign":["mail","sign"],"m-ccName":["mail","ccName"],"m-from":["mail","from"],"t-rsub":["mail","rsub"],"t-rbody":["mail","rbody"],"t-tsub":["mail","tsub"],"t-tbody":["mail","tbody"],"a-user":["acct","user"],"a-host":["acct","host"],"a-port":["acct","port"],"a-test":["acct","test"],"x-timma":["timma","url"]};
@@ -1168,7 +1170,7 @@ document.getElementById("timmaout").onclick=async()=>{ if(!await ask("Kirjauduta
 document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.9.1":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.9.2":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
