@@ -122,6 +122,7 @@ html[data-plat="android"] .top .lead,html[data-plat="android"] .gear span{displa
 html[data-plat="android"] .gear{border:none;padding:6px}
 .amount{flex:none}
 @media (max-width:600px){.grid3{grid-template-columns:1fr 1fr}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tab{flex:none}.modalfoot #dirty{display:none}}
+#settingsview{z-index:30}
 #askview{z-index:40}
 #askview .modalbox{width:min(420px,100%)}
 #askview .modalbody{padding:20px;font-size:1rem;color:var(--ink)}
@@ -1158,7 +1159,7 @@ document.getElementById("timmaout").onclick=async()=>{ if(!await ask("Kirjauduta
 document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.8.1":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.8.2":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
