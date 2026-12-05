@@ -123,6 +123,26 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        File[] fs = TimmaActivity.dir(this).listFiles();
+        if (fs == null || fs.length == 0) return;
+        java.util.Arrays.sort(fs);
+        StringBuilder js = new StringBuilder("(function(){var l=[");
+        for (File f : fs) {
+            try {
+                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+                String n = f.getName().replaceFirst("^\\d+_", "");
+                js.append("{name:").append(org.json.JSONObject.quote(n)).append(",data:'")
+                  .append(Base64.encodeToString(b, Base64.NO_WRAP)).append("'},");
+            } catch (Exception ignored) { }
+            f.delete();
+        }
+        js.append("];var t=function(){if(window.hemmaTimmaPdfs)hemmaTimmaPdfs(l);else setTimeout(t,300);};t();})()");
+        web.evaluateJavascript(js.toString(), null);
+    }
+
+    @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
     @Override
@@ -225,6 +245,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openFolder(String folder, String sub) { }
+
+        @JavascriptInterface
+        public void openTimma(String url) {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, TimmaActivity.class).putExtra("url", url)));
+        }
 
         @JavascriptInterface
         public String exportConfig(String json) {
