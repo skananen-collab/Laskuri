@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Hemma" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
-        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/petrooli</item>
+        <item name="android:statusBarColor">@color/petrooli</item>
+        <item name="android:navigationBarColor">@color/petrooli</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@color/petrooli</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/tyhja</item>
     </style>
     <style name="HemmaTimma" parent="@android:style/Theme.DeviceDefault.DayNight" />

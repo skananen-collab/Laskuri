@@ -71,11 +71,16 @@ public class MainActivity extends Activity {
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setAdjustViewBounds(true);
         FrameLayout kansi = new FrameLayout(this);
-        kansi.setBackgroundColor(Color.BLACK);
+        kansi.setBackgroundColor(Color.parseColor("#134B52"));
         int sw = getResources().getDisplayMetrics().widthPixels;
-        kansi.addView(logo, new FrameLayout.LayoutParams((int) (sw * 0.85), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        kansi.addView(logo, new FrameLayout.LayoutParams((int) (sw * 0.72), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         kansi.setClickable(true);
-        if (savedInstanceState == null) root.addView(kansi); else palkit();
+        if (savedInstanceState == null) {
+            root.addView(kansi);
+            getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        } else palkit();
         setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -150,7 +155,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(c);
         getWindow().setNavigationBarColor(c);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
-        int f = getWindow().getDecorView().getSystemUiVisibility();
+        int f = 0;
         if (yo) f &= ~(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         else f |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(f);

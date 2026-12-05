@@ -18,6 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - name: Allekirjoitusavain
         env:
           KS: ${{ secrets.HEMMA_KEYSTORE_B64 }}
@@ -29,7 +30,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease || { sleep 60; ./gradlew --no-daemon assembleRelease; }
           cp app/build/outputs/apk/release/app-release.apk ../HemmaLaskuri.apk
           cp "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar" ../apksigner.jar
       - name: Julkaise latauslinkki
