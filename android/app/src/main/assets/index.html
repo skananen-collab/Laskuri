@@ -122,6 +122,9 @@ html[data-plat="android"] .top .lead,html[data-plat="android"] .gear span{displa
 html[data-plat="android"] .gear{border:none;padding:6px}
 .amount{flex:none}
 @media (max-width:600px){.grid3{grid-template-columns:1fr 1fr}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tab{flex:none}.modalfoot #dirty{display:none}}
+#askview{z-index:40}
+#askview .modalbox{width:min(420px,100%)}
+#askview .modalbody{padding:20px;font-size:1rem;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -297,6 +300,7 @@ html[data-plat="android"] .gear{border:none;padding:6px}
   </div>
 </div>
 <div id="pvtip" hidden></div>
+<div id="askview" class="modal" hidden role="alertdialog" aria-modal="true"><div class="modalbox"><div class="modalbody" id="asktext"></div><div class="modalfoot"><button type="button" class="ghost" id="askno">Peruuta</button><button type="button" class="danger" id="askyes">Kyllä</button></div></div></div>
 <div id="pvfull" hidden></div>
 <button type="button" id="pvclose" class="small" hidden>Sulje</button>
 <script>
@@ -1113,11 +1117,11 @@ file.onchange=()=>{ if(file.files.length) handleFiles([...file.files]); file.val
 const cardsEl=document.getElementById("cards");
 cardsEl.addEventListener("click",e=>{ const s=e.target.closest("[data-share]"); if(s) share(s.dataset.share); });
 cardsEl.addEventListener("change",e=>{ const t=e.target; if(!t.dataset.k) return; const v=pnum(t.value); if(isNaN(v)) return; state.reports[+t.dataset.i][t.dataset.k]=v; render(); });
-document.getElementById("renters").addEventListener("click",e=>{ const d=e.target.closest("[data-del]"); if(!d) return; cfg.renters.splice(+d.dataset.del,1); renderRenters(); render(); importInfo(); });
+document.getElementById("renters").addEventListener("click",async e=>{ const d=e.target.closest("[data-del]"); if(!d) return; const rr=cfg.renters[+d.dataset.del]||{}; if(!await ask(`Poistetaanko ${rr.name||rr.timma||"vuokralainen"}?`,"Poista")) return; cfg.renters.splice(+d.dataset.del,1); renderRenters(); render(); importInfo(); });
 document.getElementById("renters").addEventListener("input",e=>{ const t=e.target; if(!t.dataset.k) return; cfg.renters[+t.dataset.r][t.dataset.k]=t.value; save(); render(); importInfo(); });
 document.getElementById("addrenter").onclick=()=>{ cfg.renters.push({timma:"",name:"",addr:"",city:"",ytun:"",iban:"",email:"",cc:""}); save(); renderRenters(); };
-document.getElementById("reset").onclick=()=>{ cfg.rules={...DEFAULTS.rules}; cfg.sender={...DEFAULTS.sender}; bindSettings(); render(); };
-document.getElementById("t-reset").onclick=()=>{ Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
+document.getElementById("reset").onclick=async()=>{ if(!await ask("Palautetaanko oletussäännöt ja liikkeen tiedot?","Palauta")) return; cfg.rules={...DEFAULTS.rules}; cfg.sender={...DEFAULTS.sender}; bindSettings(); render(); };
+document.getElementById("t-reset").onclick=async()=>{ if(!await ask("Palautetaanko oletustekstit? Omat muutokset poistuvat.","Palauta")) return; Object.assign(cfg.mail,TEXTS); bindSettings(); render(); };
 { const b=document.getElementById("clearall"); let a=null; b.onclick=()=>{ if(!a){ b.textContent="Vahvista: tyhjennä"; a=setTimeout(()=>{a=null;b.textContent="Tyhjennä laskelmat";},4000); return; } clearTimeout(a); a=null; b.textContent="Tyhjennä laskelmat"; state={period:"",reports:[],extras:[]}; for(const k in status) delete status[k]; document.getElementById("status").textContent="Tyhjennetty. Lataa uudet raportit."; showLoaded(); document.getElementById("sendnote").textContent=""; render(); }; }
 let cfTest=false;
 function cfRows(){ const ul=document.getElementById("cf-list");
@@ -1145,19 +1149,21 @@ function closeConfirm(){ document.getElementById("confirm").hidden=true; documen
 document.getElementById("cf-cancel").onclick=closeConfirm;
 document.getElementById("cf-send").onclick=()=>{ closeConfirm(); runSend(cfTest); };
 addEventListener("keydown",e=>{ if(e.key==="Escape"&&!document.getElementById("confirm").hidden) closeConfirm(); });
-document.getElementById("a-clear").onclick=()=>{ if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
+document.getElementById("a-clear").onclick=async()=>{ if(!await ask("Poistetaanko tallennettu salasana?","Poista")) return; if(A){ A.clearPassword(); document.getElementById("a-pass").placeholder="ei tallennettu"; const n=document.getElementById("a-note"); n.className="note"; n.textContent="Salasana poistettu."; updateSendButtons(); } };
+function ask(text, yes){ return new Promise(res=>{ const v=document.getElementById("askview"); document.getElementById("asktext").textContent=text; const y=document.getElementById("askyes"); y.textContent=yes||"Kyllä"; v.hidden=false;
+  const done=r=>{ v.hidden=true; y.onclick=null; document.getElementById("askno").onclick=null; res(r); }; y.onclick=()=>done(true); document.getElementById("askno").onclick=()=>done(false); }); }
 cfg=load();
-document.getElementById("timmaout").onclick=()=>{ if(!(A&&A.timmaLogout)) return; let o=""; try{ o=new URL(((cfg.timma||{}).url||DEFAULTS.timma.url).trim()).origin; }catch(e){} A.timmaLogout(o); const n=document.getElementById("timmanote"); n.className="note"; n.textContent="Kirjauduttu ulos Timmasta."; };
+document.getElementById("timmaout").onclick=async()=>{ if(!await ask("Kirjaudutaanko ulos Timmasta?","Kirjaudu ulos")) return; if(!(A&&A.timmaLogout)) return; let o=""; try{ o=new URL(((cfg.timma||{}).url||DEFAULTS.timma.url).trim()).origin; }catch(e){} A.timmaLogout(o); const n=document.getElementById("timmanote"); n.className="note"; n.textContent="Kirjauduttu ulos Timmasta."; };
 document.getElementById("timmamain").onclick=()=>document.getElementById("timmaopen").click();
 document.getElementById("timmaopen").onclick=()=>{ let u=((cfg.timma||{}).url||DEFAULTS.timma.url).trim(); if(!/^https?:/i.test(u)) u="https://"+u; if(A&&A.openTimma) A.openTimma(u); };
 window.hemmaTimmaPdfs=list=>{ const fs=list.map(x=>{ const b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0)); return new File([b],x.name,{type:"application/pdf"}); }); if(!fs.length) return; const sv=document.getElementById("settingsview"); if(sv&&!sv.hidden) document.getElementById("setsave").click(); handleFiles(fs); };
-document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.7.2":"2.3"}`;
+document.getElementById("footer").textContent=`Hemman vuokratuolilaskuri ${PLATNAME} · versio ${PLAT==="android"?"2.8":"2.3"}`;
 if(PLAT!=="win"){ document.getElementById("movehead").textContent="Siirto toiseen laitteeseen";
   document.getElementById("exporthelp").textContent = PLAT==="ios" ? "Vienti jakaa tiedoston hemma-asetukset.json (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta." : "Vienti tallentaa tiedoston hemma-asetukset.json Lataukset-kansioon (ei salasanaa). Toisessa laitteessa valitse Tuo asetukset tiedostosta."; }
 if(PLAT==="ios") setTimeout(()=>{ const t=document.querySelector('.tab[data-tab="mail"]'); if(t&&t.classList.contains("on")) setTab("texts"); },0);
 if(A){ try{ const acc=JSON.parse(A.getAccount()||"{}"); if(acc.user) cfg.acct={...cfg.acct,...acc}; }catch(e){} document.getElementById("a-pass").placeholder=A.hasPassword()?"tallennettu":"ei tallennettu"; }
 function importInfo(){ const rs=cfg.renters.filter(r=>!isEmptyRenter(r)); document.getElementById("importinfo").textContent = rs.length ? `Vuokralaisia ${rs.length}: ${rs.map(r=>firstName(r.name)||r.timma).join(", ")}. Kirjanpito ${[cfg.mail.ccName,cfg.mail.cc].filter(Boolean).join(", ")||"puuttuu"}.` : "Vuokralaisia ei ole vielä. Tuo asetustiedosto hemma-asetukset.json tai lisää vuokralaiset Vuokralaiset-välilehdellä."; }
-document.getElementById("importbtn").onclick=()=>document.getElementById("importfile").click();
+document.getElementById("importbtn").onclick=async()=>{ if(await ask("Tuodaanko asetukset tiedostosta? Nykyiset asetukset korvataan.","Tuo")) document.getElementById("importfile").click(); };
 document.getElementById("importfile").onchange=async e=>{ const f=e.target.files[0], n=document.getElementById("importnote"); e.target.value=""; if(!f) return;
   try{ const j=JSON.parse(await f.text()); if(!j.rules||!Array.isArray(j.renters)) throw new Error("ei asetustiedosto");
     cfg={...cfg, rules:{...DEFAULTS.rules,...j.rules}, sender:{...DEFAULTS.sender,...(j.sender||{})}, renters:j.renters, mail:{...DEFAULTS.mail,...(j.mail||{})}, files:{...DEFAULTS.files,...(cfg.files||{}),...(j.files||{})}};
