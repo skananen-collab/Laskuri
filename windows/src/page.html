@@ -123,6 +123,8 @@ html[data-plat="android"] .gear{border:none;padding:6px}
 .amount{flex:none}
 @media (max-width:600px){.grid3{grid-template-columns:1fr 1fr}.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tabs::-webkit-scrollbar{display:none}.tab{flex:none}.modalfoot #dirty{display:none}}
 #settingsview{z-index:30}
+.sumcard{border-color:var(--accent)}
+.sumcard table td,.sumcard table th{white-space:nowrap}
 #settingsview .modalbox{height:min(760px,100%)}
 .check{justify-content:space-between;gap:14px;min-height:44px}
 .check input{order:2;flex:none;-webkit-appearance:none;appearance:none;width:48px;height:28px;margin:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
@@ -349,7 +351,7 @@ function save(){ if(!editing) persist(); }
 function persist(){ const t=JSON.stringify(cfg,null,2); try{ localStorage.setItem(KEY,t); }catch(e){} try{ if(A) A.saveConfig(t); }catch(e){} }
 const H = window.chrome&&chrome.webview ? chrome.webview.hostObjects.Hemma : null; // async proxy, for dialogs
 const PLAT = H ? "win" : A ? "android" : "ios"; document.documentElement.dataset.plat=PLAT;
-const VERSION = {win:"1.0.2", android:"1.0.2", ios:"2.3"}[PLAT];
+const VERSION = {win:"1.1", android:"1.1", ios:"2.3"}[PLAT];
 const PLATNAME = {win:"Windowsille", android:"Androidille", ios:"iPhonelle"}[PLAT];
 function folderBase(){ return (cfg.files&&cfg.files.folder)||(A?A.defaultFolder():""); }
 function showFolder(){ const el=document.getElementById("folderpath"); if(el) el.textContent=folderBase()||"(ei käytössä)"; }
@@ -591,6 +593,7 @@ function _render(){
       </details>
     </article>`;
   });
+  html.unshift(summaryCard());
   const t=message("t"), nAtt=state.extras.length+state.reports.length*2;
   html.push(`<article class="card">
     <div class="cardhead"><div><b>Kirjanpito</b><span>${esc(t.to||"Osoite puuttuu")}</span></div>
@@ -602,6 +605,23 @@ function _render(){
   cards.innerHTML=html.join("");
   tot.hidden=!state.reports.length;
   tot.innerHTML=`<span>${esc(state.period)}</span><span>Vuokrat <b>${eur(tRent)}</b> · Tilitykset <b>${eur(tPay)}</b></span>`;
+}
+function summaryCard(){
+  const rs=state.reports.map(r=>{const w=renterFor(r.timma);return {n:w?w.name:r.timma,c:calc(r.services,r.products,r.timma)};});
+  const sum=k=>[0,1,2].map(j=>rs.reduce((a,r)=>a+r.c[k][j],0));
+  const sv=sum("services"), pr=sum("products"), rent=sum("rent"), prov=sum("prov");
+  const all=[0,1,2].map(j=>sv[j]+pr[j]), keep=[0,1,2].map(j=>pr[j]-prov[j]), net=[0,1,2].map(j=>rent[j]+keep[j]);
+  const rows=rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${num(r.c.rent[2])}</td><td>${num(r.c.products[2]-r.c.prov[2])}</td><td>${num(r.c.rent[2]+r.c.products[2]-r.c.prov[2])}</td></tr>`).join("");
+  return `<article class="card sumcard">
+    <div class="cardhead"><div><b>Yhteenveto</b><span>${esc(state.period||"")}</span></div>
+    <div class="amount"><small>Salongille</small><strong>${eur(net[2])}</strong><span class="sales">Myynti ${eur(all[2])}</span></div></div>
+    <details data-d="sum"><summary>Erittely</summary><div style="display:grid;gap:10px">
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Vuokra</th><th>Tuotteet</th><th>Yht.</th></tr></thead><tbody>${rows}
+    <tr class="total"><td>Yhteensä</td><td>${num(rent[2])}</td><td>${num(keep[2])}</td><td>${num(net[2])}</td></tr></tbody></table></div>
+    <div style="overflow-x:auto"><table><thead><tr><th></th><th>Alv 0 %</th><th>Yht.</th></tr></thead><tbody>
+    ${line("Palvelumyynti",sv)}${line("Tuotemyynti",pr)}${line("Myynti yhteensä",all,"sub")}
+    ${line("Tuolivuokrat",rent)}${line("Tuotemyynti",pr)}${line("Provisiot",prov.map(x=>-x))}${line("Salongille",net,"total")}
+    </tbody></table></div></div></details></article>`;
 }
 function shareLabel(){ return PLAT==="ios"?"Jaa liitteet":"Tallenna liitteet kansioon"; }
 let armed=null;
