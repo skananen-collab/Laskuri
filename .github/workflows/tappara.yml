@@ -8,6 +8,9 @@ on:
       tila:
         description: 'normaali / testi / ohjelma'
         default: 'testi'
+      rivit:
+        description: 'testissä käytettävät avausrivit, esim. 2,8 (tyhjä = arvotaan)'
+        default: ''
   push:
     branches: [claude/project-thread-j7carw]
     paths: ['tappara/**', '.github/workflows/tappara.yml']
@@ -30,6 +33,7 @@ jobs:
       - name: Seuraa
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TESTI_RIVIT: ${{ github.event.inputs.rivit || (github.event_name == 'push' && '2,8' || '') }}
         run: |
           TILA="${{ github.event.inputs.tila }}"
           if [ "${{ github.event_name }}" = "push" ]; then TILA=testi; fi

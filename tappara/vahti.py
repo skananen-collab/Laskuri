@@ -10,6 +10,7 @@ peliä ja lopettaa, kun peli on päättynyt.
   python3 tappara/vahti.py --ohjelma  tulostaa tulevat pelit
 """
 import json
+import random
 import os
 import sys
 import time
@@ -130,6 +131,8 @@ def kentat(g, e=None):
 
 def muotoile(avain, f):
     t = CFG["viestit"][avain]
+    if isinstance(t, list):  # useampi vaihtoehto: arvotaan
+        t = random.choice(t)
     try:
         return t.format(**f).replace("jatko. erä", "jatkoaika")
     except Exception:
@@ -164,12 +167,9 @@ def tilastot(g):
             t = mv.setdefault(p["playerId"], [0, 0])
             t[0] += pe.get("saves") or 0
             t[1] += pe.get("shotsOnGoal") or 0
-    eniten = max(miinus.values(), default=0)
-    if eniten > 0:
-        kaikki = sorted(nimet.get(i, str(i)) for i, v in miinus.items() if v == eniten)
-        m = ", ".join(kaikki[:3]) + (f" ym. ({len(kaikki)} pelaajaa)" if len(kaikki) > 3 else "") + f" −{eniten}"
-    else:
-        m = "ei kenelläkään"
+    raja = int(CFG.get("miinusraja", 2))
+    lista = sorted(((v, nimet.get(i, str(i))) for i, v in miinus.items() if v >= raja), key=lambda x: (-x[0], x[1]))
+    m = ", ".join(f"{n} −{v}" for v, n in lista) or f"ei kenelläkään −{raja} tai enemmän"
     mvt = [f"{nimet.get(i, str(i))} {pros(100 * s / n)} % ({s}/{n})" for i, (s, n) in mv.items() if n > 0]
     tulos = {"miinukset": m, "maalivahti": ", ".join(mvt) or "-"}
     log("tilastot", tulos)
@@ -244,16 +244,22 @@ def kausi():
 def testi():
     d = hae(f"{API}/games?tournament=runkosarja&season={kausi()}") or []
     pelatut = [g for g in d if g.get("ended") and (oma(g["homeTeam"]) or oma(g["awayTeam"]))]
-    g = pelatut[-1]
-    vast = [e for k, e, o in maalit(g) if not o]
-    f = kentat(g, vast[-1] if vast else None)
-    laheta(f"TESTI: Tapparalle maali {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("vastustajan_maali", f), "rotating_light")
+    def havio(g):
+        h, a = g["homeTeam"].get("goals", 0), g["awayTeam"].get("goals", 0)
+        return h < a if oma(g["homeTeam"]) else a < h
+    haviot = [g for g in pelatut if havio(g)]
+    g = (haviot or pelatut)[-1]
     f = kentat(g)
     t = tilastot(g)
     if t:
         f.update(t)
         f["tilastot"] = muotoile("tilastot", f)
-    laheta(f"TESTI: Lopputulos {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}", muotoile("tappio", f), "disappointed")
+    rivit = [int(x) for x in os.environ.get("TESTI_RIVIT", "").replace(" ", "").split(",") if x.isdigit()]
+    for r in rivit or [0]:
+        if r:  # tietty avausrivi (1 = ensimmäinen)
+            CFG["viestit"]["tappio_testi"] = CFG["viestit"]["tappio"][r - 1]
+        laheta(f"TESTI: Tappio {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}",
+               muotoile("tappio_testi" if r else "tappio", f), "disappointed")
 
 
 def main():
