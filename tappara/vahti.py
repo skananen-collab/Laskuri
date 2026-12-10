@@ -167,12 +167,9 @@ def tilastot(g):
             t = mv.setdefault(p["playerId"], [0, 0])
             t[0] += pe.get("saves") or 0
             t[1] += pe.get("shotsOnGoal") or 0
-    eniten = max(miinus.values(), default=0)
-    if eniten > 0:
-        kaikki = sorted(nimet.get(i, str(i)) for i, v in miinus.items() if v == eniten)
-        m = ", ".join(f"{n} −{eniten}" for n in kaikki[:3]) + (f" ym. ({len(kaikki)} pelaajaa)" if len(kaikki) > 3 else "")
-    else:
-        m = "ei kenelläkään"
+    raja = int(CFG.get("miinusraja", 2))
+    lista = sorted(((v, nimet.get(i, str(i))) for i, v in miinus.items() if v >= raja), key=lambda x: (-x[0], x[1]))
+    m = ", ".join(f"{n} −{v}" for v, n in lista) or f"ei kenelläkään −{raja} tai enemmän"
     mvt = [f"{nimet.get(i, str(i))} {pros(100 * s / n)} % ({s}/{n})" for i, (s, n) in mv.items() if n > 0]
     tulos = {"miinukset": m, "maalivahti": ", ".join(mvt) or "-"}
     log("tilastot", tulos)

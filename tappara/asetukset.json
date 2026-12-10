@@ -4,6 +4,7 @@
   "ilmoita_vastustajan_maalit": false,
   "ilmoita_tappio": true,
   "ilmoita_voitto": false,
+  "miinusraja": 2,
   "aloita_minuuttia_ennen": 60,
   "tarkistusvali_sekuntia": 120,
   "viestit": {
@@ -20,6 +21,6 @@
       "No niin, taas pataan 🍲 {koti}–{vieras} {k}–{v}{lisa}. Ensi vuonna sitten 😘{tilastot}"
     ],
     "voitto": "Tappara voitti 🔶 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-    "tilastot": "\n👑 Illan miinuskuningas: {miinukset}\n🧤 Maalivahti: {maalivahti}"
+    "tilastot": "\n👑 Miinuskuninkaat: {miinukset}\n🧤 Maalivahti: {maalivahti}"
   }
 }
