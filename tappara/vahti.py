@@ -116,7 +116,8 @@ def kentat(g, e=None):
     h, a = g["homeTeam"], g["awayTeam"]
     vast = a if oma(h) else h
     f = {"koti": h.get("teamName"), "vieras": a.get("teamName"), "vastustaja": vast.get("teamName"),
-         "k": h.get("goals", 0), "v": a.get("goals", 0), "lisa": lisa(g), "tekija": "", "era": "", "aika": ""}
+         "k": h.get("goals", 0), "v": a.get("goals", 0), "lisa": lisa(g), "tekija": "", "era": "", "aika": "",
+         "tilastot": "", "miinukset": "", "maalivahti": ""}
     if e:
         f["k"], f["v"] = e.get("homeTeamScore", f["k"]), e.get("awayTeamScore", f["v"])
         f["tekija"] = nimi(e.get("scorerPlayer"))
@@ -133,6 +134,45 @@ def muotoile(avain, f):
         return t.format(**f).replace("jatko. erä", "jatkoaika")
     except Exception:
         return t
+
+
+def pros(x):
+    return f"{x:.1f}".replace(".", ",")
+
+
+def tilastot(g):
+    """Ottelun jälkeen: joukkueen eniten miinuksia kerännyt pelaaja ja maalivahdin torjuntaprosentti."""
+    season, gid = g["season"], g["id"]
+    puoli = "homeTeam" if oma(g["homeTeam"]) else "awayTeam"
+    for yritys in range(6):
+        st = hae(f"{API}/games/stats/{season}/{gid}")
+        det = hae(f"{API}/games/{season}/{gid}")
+        if isinstance(st, dict) and st.get(puoli) and isinstance(det, dict):
+            break
+        time.sleep(30)
+    else:
+        return None
+    nimet = {p["id"]: f"{p.get('firstName', '')} {p.get('lastName', '')}".strip()
+             for p in det.get(puoli + "Players") or []}
+    miinus, mv = {}, {}
+    for jakso in st.get(puoli) or []:
+        for p in jakso.get("periodPlayerStats") or []:
+            pe = p.get("period") or {}
+            miinus[p["playerId"]] = miinus.get(p["playerId"], 0) + (pe.get("minus") or 0)
+        for p in jakso.get("goaliePeriodStats") or []:
+            pe = p.get("period") or {}
+            t = mv.setdefault(p["playerId"], [0, 0])
+            t[0] += pe.get("saves") or 0
+            t[1] += pe.get("shotsOnGoal") or 0
+    eniten = max(miinus.values(), default=0)
+    if eniten > 0:
+        m = ", ".join(sorted(nimet.get(i, str(i)) for i, v in miinus.items() if v == eniten)) + f" −{eniten}"
+    else:
+        m = "ei kenelläkään"
+    mvt = [f"{nimet.get(i, str(i))} {pros(100 * s / n)} % ({s}/{n})" for i, (s, n) in mv.items() if n > 0]
+    tulos = {"miinukset": m, "maalivahti": ", ".join(mvt) or "-"}
+    log("tilastot", tulos)
+    return tulos
 
 
 def maalit(g):
@@ -166,9 +206,14 @@ def seuraa(g):
                 if onko_oma and CFG.get("ilmoita_omat_maalit", True):
                     laheta(f"MAALI! {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("maali", f))
                 elif not onko_oma and CFG.get("ilmoita_vastustajan_maalit"):
-                    laheta(f"{f['vastustaja']} maali {f['k']}–{f['v']}", muotoile("vastustajan_maali", f), "x")
+                    laheta(f"Tapparalle maali {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("vastustajan_maali", f), "rotating_light")
             if g.get("ended"):
                 f = kentat(g)
+                time.sleep(90)  # tilastot päivittyvät hetken viiveellä
+                t = tilastot(g)
+                if t:
+                    f.update(t)
+                    f["tilastot"] = muotoile("tilastot", f)
                 omat = f["k"] if oma(g["homeTeam"]) else f["v"]
                 vast = f["v"] if oma(g["homeTeam"]) else f["k"]
                 log("peli päättyi", f["k"], "-", f["v"], g.get("finishedType"))
@@ -199,9 +244,15 @@ def testi():
     d = hae(f"{API}/games?tournament=runkosarja&season={kausi()}") or []
     pelatut = [g for g in d if g.get("ended") and (oma(g["homeTeam"]) or oma(g["awayTeam"]))]
     g = pelatut[-1]
-    omat = [e for k, e, o in maalit(g) if o]
-    f = kentat(g, omat[-1] if omat else None)
-    laheta("TESTI: " + f"MAALI! {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("maali", f))
+    vast = [e for k, e, o in maalit(g) if not o]
+    f = kentat(g, vast[-1] if vast else None)
+    laheta(f"TESTI: Tapparalle maali {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("vastustajan_maali", f), "rotating_light")
+    f = kentat(g)
+    t = tilastot(g)
+    if t:
+        f.update(t)
+        f["tilastot"] = muotoile("tilastot", f)
+    laheta(f"TESTI: Lopputulos {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}", muotoile("tappio", f), "disappointed")
 
 
 def main():
