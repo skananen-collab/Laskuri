@@ -1,0 +1,26 @@
+name: Tappara-koe
+on:
+  push:
+    branches: [claude/project-thread-j7carw]
+    paths: ['.github/workflows/tappara-koe.yml']
+jobs:
+  koe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s "https://liiga.fi/api/v2/games/2027/2701519" -o d.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('d.json'))
+          def sk(o,p='',depth=0):
+              if isinstance(o,dict):
+                  for k,v in o.items():
+                      if isinstance(v,(dict,list)): print(p+k, type(v).__name__, len(v)); 
+                      if depth<2: sk(v,p+k+'.',depth+1)
+              elif isinstance(o,list) and o:
+                  sk(o[0],p+'[0].',depth)
+          print(list(d.keys())); print(list(d['game'].keys()))
+          for k in d:
+              if k!='game': print(k, json.dumps(d[k],ensure_ascii=False)[:2500]); print('---')
+          PY
+          for u in "games/2027/2701519/stats" "games/stats/2027/2701519" "games/2027/2701519/goalies"; do echo "== $u"; curl -s "https://liiga.fi/api/v2/$u" | head -c 1500; echo; done
