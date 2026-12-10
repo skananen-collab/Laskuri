@@ -2,10 +2,10 @@ name: Tappara-vahti
 
 on:
   schedule:
-    # kaksi kertaa päivässä (klo 14.30 ja 17.30 Suomen talviaikaa); muina aikoina ei ajoja.
-    # Ajo jää odottamaan, jos peli alkaa 2,5 tunnin sisällä, ja seuraa sen loppuun.
-    - cron: '30 12 * * *'
-    - cron: '30 15 * * *'
+    # kerran päivässä klo 18.00 Suomen talviaikaa (19.00 kesäaikaa).
+    # Jos Tapparan peli on jo päättynyt tänään, raportti lähtee heti; jos peli on käynnissä
+    # tai alkaa 2,5 tunnin sisällä, ajo jää seuraamaan sen loppuun.
+    - cron: '0 16 * * *'
   workflow_dispatch:
     inputs:
       tila:

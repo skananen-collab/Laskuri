@@ -3,7 +3,7 @@
 Seuraa Tapparan Liiga-pelejä (liiga.fi) ja lähettää puhelimeen ilmoituksen, kun Tappara häviää: lopputulos, eniten miinuksia kerännyt pelaaja ja maalivahdin torjunta-% ilkkuvaan sävyyn (viestipohja arvotaan listasta). Maali-ilmoitukset saa päälle asetuksista.
 Ilmoituksessa on valmis viesti: napauta **Lähetä WhatsAppiin**, valitse kaveri ja lähetä.
 
-- Ajo: GitHub Actions, työnkulku *Tappara-vahti*, kaksi kertaa päivässä (14.30 ja 17.30); pelipäivänä ajo jää seuraamaan peliä. Pelin aikana tarkistus 2 min välein.
+- Ajo: GitHub Actions, työnkulku *Tappara-vahti*, kerran päivässä klo 18.00; pelipäivänä ajo jää seuraamaan peliä (aiemmin päättyneestä pelistä raportti heti). Pelin aikana tarkistus 2 min välein.
 - Puhelin: ntfy-sovellus (Play Kauppa), tilaa sama aihe kuin repon salaisuudessa `NTFY_TOPIC`
   (Settings → Secrets and variables → Actions).
 - Asetukset ja viestipohjat: `asetukset.json` (muokattavissa suoraan GitHubissa puhelimella).
