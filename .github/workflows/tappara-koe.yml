@@ -1,0 +1,17 @@
+name: Tappara-koe
+on:
+  push:
+    branches: [claude/project-thread-j7carw]
+    paths: ['.github/workflows/tappara-koe.yml']
+jobs:
+  koe:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s "https://ntfy.sh/$NTFY_TOPIC/json?poll=1&since=3h" | python3 -c "
+          import sys,json,datetime
+          for l in sys.stdin:
+              m=json.loads(l); print(datetime.datetime.fromtimestamp(m['time']).strftime('%H:%M:%S'), m.get('event'), m.get('title'), '|', (m.get('message') or '')[:60])
+          "
