@@ -10,6 +10,7 @@ peliä ja lopettaa, kun peli on päättynyt.
   python3 tappara/vahti.py --ohjelma  tulostaa tulevat pelit
 """
 import json
+import random
 import os
 import sys
 import time
@@ -130,6 +131,8 @@ def kentat(g, e=None):
 
 def muotoile(avain, f):
     t = CFG["viestit"][avain]
+    if isinstance(t, list):  # useampi vaihtoehto: arvotaan
+        t = random.choice(t)
     try:
         return t.format(**f).replace("jatko. erä", "jatkoaika")
     except Exception:
@@ -245,9 +248,6 @@ def testi():
     d = hae(f"{API}/games?tournament=runkosarja&season={kausi()}") or []
     pelatut = [g for g in d if g.get("ended") and (oma(g["homeTeam"]) or oma(g["awayTeam"]))]
     g = pelatut[-1]
-    vast = [e for k, e, o in maalit(g) if not o]
-    f = kentat(g, vast[-1] if vast else None)
-    laheta(f"TESTI: Tapparalle maali {f['koti']}–{f['vieras']} {f['k']}–{f['v']}", muotoile("vastustajan_maali", f), "rotating_light")
     f = kentat(g)
     t = tilastot(g)
     if t:

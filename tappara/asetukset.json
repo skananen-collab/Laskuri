@@ -1,16 +1,25 @@
 {
   "joukkue": "tappara",
   "ilmoita_omat_maalit": false,
-  "ilmoita_vastustajan_maalit": true,
+  "ilmoita_vastustajan_maalit": false,
   "ilmoita_tappio": true,
   "ilmoita_voitto": false,
   "aloita_minuuttia_ennen": 60,
-  "tarkistusvali_sekuntia": 20,
+  "tarkistusvali_sekuntia": 120,
   "viestit": {
     "maali": "Tappara teki maalin. {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",
     "vastustajan_maali": "Tapparalle maali! 🔶 {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",
-    "tappio": "Tappara hävisi 😢 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+    "tappio": [
+      "Kirves tylsyi taas 🪓😂 {koti}–{vieras} {k}–{v}{lisa}",
+      "Breaking news: Tappara unohti taas miten jääkiekkoa pelataan 🤡 {koti}–{vieras} {k}–{v}{lisa}",
+      "Ota nenäliina esiin 🤧 {koti}–{vieras} {k}–{v}{lisa}",
+      "Onnea vastustajalle! 🎉 {koti}–{vieras} {k}–{v}{lisa}. Tappara osallistui myös.",
+      "Tappara-tilannekatsaus: hävisi. Taas. 📉 {koti}–{vieras} {k}–{v}{lisa}",
+      "Tampereella hiljaista 🤫 {koti}–{vieras} {k}–{v}{lisa}",
+      "Kirves jäi kantoon 🪵🪓 {koti}–{vieras} {k}–{v}{lisa}",
+      "No niin, taas pataan 🍲 {koti}–{vieras} {k}–{v}{lisa}. Ensi vuonna sitten 😘"
+    ],
     "voitto": "Tappara voitti 🔶 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-    "tilastot": "\nEniten miinuksia: {miinukset}\nMaalivahti: {maalivahti}"
+    "tilastot": "\n👑 Illan miinuskuningas: {miinukset}\n🧤 Maalivahti: {maalivahti}"
   }
 }
