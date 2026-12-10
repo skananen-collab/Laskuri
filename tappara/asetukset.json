@@ -1,0 +1,16 @@
+{
+  "joukkue": "tappara",
+  "ilmoita_omat_maalit": false,
+  "ilmoita_vastustajan_maalit": true,
+  "ilmoita_tappio": true,
+  "ilmoita_voitto": false,
+  "aloita_minuuttia_ennen": 60,
+  "tarkistusvali_sekuntia": 20,
+  "viestit": {
+    "maali": "Tappara teki maalin. {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",
+    "vastustajan_maali": "Tapparalle maali! 🔶 {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",
+    "tappio": "Tappara hävisi 😢 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+    "voitto": "Tappara voitti 🔶 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+    "tilastot": "\nEniten miinuksia: {miinukset}\nMaalivahti: {maalivahti}"
+  }
+}

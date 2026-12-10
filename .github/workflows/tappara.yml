@@ -1,0 +1,40 @@
+name: Tappara-vahti
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      tila:
+        description: 'normaali / testi / ohjelma'
+        default: 'testi'
+  push:
+    branches: [claude/project-thread-j7carw]
+    paths: ['tappara/**', '.github/workflows/tappara.yml']
+
+concurrency:
+  group: tappara-vahti
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  vahti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tappara
+      - name: Seuraa
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          TILA="${{ github.event.inputs.tila }}"
+          if [ "${{ github.event_name }}" = "push" ]; then TILA=testi; fi
+          case "$TILA" in
+            testi) python3 tappara/vahti.py --ohjelma; python3 tappara/vahti.py --testi ;;
+            ohjelma) python3 tappara/vahti.py --ohjelma ;;
+            *) python3 tappara/vahti.py ;;
+          esac
