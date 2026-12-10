@@ -254,7 +254,12 @@ def testi():
     if t:
         f.update(t)
         f["tilastot"] = muotoile("tilastot", f)
-    laheta(f"TESTI: Tappio {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}", muotoile("tappio", f), "disappointed")
+    rivit = [int(x) for x in os.environ.get("TESTI_RIVIT", "").replace(" ", "").split(",") if x.isdigit()]
+    for r in rivit or [0]:
+        if r:  # tietty avausrivi (1 = ensimmäinen)
+            CFG["viestit"]["tappio_testi"] = CFG["viestit"]["tappio"][r - 1]
+        laheta(f"TESTI: Tappio {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}",
+               muotoile("tappio_testi" if r else "tappio", f), "disappointed")
 
 
 def main():
