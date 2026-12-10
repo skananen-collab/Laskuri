@@ -5,7 +5,7 @@
   "ilmoita_tappio": true,
   "ilmoita_voitto": false,
   "miinusraja": 2,
-  "aloita_minuuttia_ennen": 60,
+  "aloita_minuuttia_ennen": 150,
   "tarkistusvali_sekuntia": 120,
   "viestit": {
     "maali": "Tappara teki maalin. {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",

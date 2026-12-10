@@ -2,7 +2,10 @@ name: Tappara-vahti
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # kaksi kertaa päivässä (klo 14.30 ja 17.30 Suomen talviaikaa); muina aikoina ei ajoja.
+    # Ajo jää odottamaan, jos peli alkaa 2,5 tunnin sisällä, ja seuraa sen loppuun.
+    - cron: '30 12 * * *'
+    - cron: '30 15 * * *'
   workflow_dispatch:
     inputs:
       tila:
@@ -11,9 +14,6 @@ on:
       rivit:
         description: 'testissä käytettävät avausrivit, esim. 2,8 (tyhjä = arvotaan)'
         default: ''
-  push:
-    branches: [claude/project-thread-j7carw]
-    paths: ['tappara/**', '.github/workflows/tappara.yml']
 
 concurrency:
   group: tappara-vahti
@@ -33,10 +33,9 @@ jobs:
       - name: Seuraa
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          TESTI_RIVIT: ${{ github.event.inputs.rivit || (github.event_name == 'push' && '2,8' || '') }}
+          TESTI_RIVIT: ${{ github.event.inputs.rivit }}
         run: |
           TILA="${{ github.event.inputs.tila }}"
-          if [ "${{ github.event_name }}" = "push" ]; then TILA=testi; fi
           case "$TILA" in
             testi) python3 tappara/vahti.py --ohjelma; python3 tappara/vahti.py --testi ;;
             ohjelma) python3 tappara/vahti.py --ohjelma ;;
