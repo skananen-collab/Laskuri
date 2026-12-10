@@ -166,7 +166,8 @@ def tilastot(g):
             t[1] += pe.get("shotsOnGoal") or 0
     eniten = max(miinus.values(), default=0)
     if eniten > 0:
-        m = ", ".join(sorted(nimet.get(i, str(i)) for i, v in miinus.items() if v == eniten)) + f" −{eniten}"
+        kaikki = sorted(nimet.get(i, str(i)) for i, v in miinus.items() if v == eniten)
+        m = ", ".join(kaikki[:3]) + (f" ym. ({len(kaikki)} pelaajaa)" if len(kaikki) > 3 else "") + f" −{eniten}"
     else:
         m = "ei kenelläkään"
     mvt = [f"{nimet.get(i, str(i))} {pros(100 * s / n)} % ({s}/{n})" for i, (s, n) in mv.items() if n > 0]
