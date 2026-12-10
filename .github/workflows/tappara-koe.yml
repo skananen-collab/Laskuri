@@ -8,19 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -s "https://liiga.fi/api/v2/games/2027/2701519" -o d.json
-          python3 - <<'PY'
+          curl -s "https://liiga.fi/api/v2/games/stats/2027/2701519" -o s.json
+          python3 - <<'PY2'
           import json
-          d=json.load(open('d.json'))
-          def sk(o,p='',depth=0):
-              if isinstance(o,dict):
-                  for k,v in o.items():
-                      if isinstance(v,(dict,list)): print(p+k, type(v).__name__, len(v)); 
-                      if depth<2: sk(v,p+k+'.',depth+1)
-              elif isinstance(o,list) and o:
-                  sk(o[0],p+'[0].',depth)
-          print(list(d.keys())); print(list(d['game'].keys()))
-          for k in d:
-              if k!='game': print(k, json.dumps(d[k],ensure_ascii=False)[:2500]); print('---')
-          PY
-          for u in "games/2027/2701519/stats" "games/stats/2027/2701519" "games/2027/2701519/goalies"; do echo "== $u"; curl -s "https://liiga.fi/api/v2/$u" | head -c 1500; echo; done
+          d=json.load(open('s.json'))
+          print(list(d.keys()))
+          for side in d:
+              t=d[side]
+              print(side, type(t).__name__, len(t))
+              for i,x in enumerate(t):
+                  print(' item',i,list(x.keys()))
+                  for k,v in x.items():
+                      if isinstance(v,list) and v: print('  ',k,len(v), json.dumps(v[0],ensure_ascii=False)[:1500])
+                      elif not isinstance(v,list): print('  ',k, json.dumps(v,ensure_ascii=False)[:800])
+              break
+          PY2
