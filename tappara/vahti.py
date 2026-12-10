@@ -186,7 +186,8 @@ def ohjelma():
     nyt = datetime.now(timezone.utc)
     for g in d:
         if (oma(g["homeTeam"]) or oma(g["awayTeam"])) and not g.get("ended") and alkaa(g) > nyt - timedelta(hours=4):
-            print(f"{alkaa(g).astimezone(HKI):%a %d.%m. %H.%M}  {g['homeTeam']['teamName']}–{g['awayTeam']['teamName']}")
+            t = alkaa(g).astimezone(HKI)
+            print(f"{'ma ti ke to pe la su'.split()[t.weekday()]} {t:%d.%m. %H.%M}  {g['homeTeam']['teamName']}–{g['awayTeam']['teamName']}")
 
 
 def kausi():
