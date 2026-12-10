@@ -269,11 +269,9 @@ def main():
         return ohjelma()
     nyt = datetime.now(timezone.utc)
     ennen = timedelta(minutes=int(CFG.get("aloita_minuuttia_ennen", 60)))
-    pvm = {nyt.astimezone(HKI).date(), (nyt - timedelta(hours=6)).astimezone(HKI).date()}
-    pelit = []
-    for p in sorted(pvm):
-        pelit += paivan_pelit(p.isoformat())
-    pelit = [g for g in pelit if not g.get("ended") and alkaa(g) - ennen <= nyt <= alkaa(g) + timedelta(hours=5)]
+    # Ajo kerran päivässä: mukaan myös tänään jo päättynyt peli (raportti lähetetään heti).
+    pelit = paivan_pelit(nyt.astimezone(HKI).date().isoformat())
+    pelit = [g for g in pelit if alkaa(g) - ennen <= nyt <= alkaa(g) + timedelta(hours=12)]
     if not pelit:
         log("Ei seurattavaa peliä nyt.")
         return
