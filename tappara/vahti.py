@@ -247,13 +247,17 @@ def kausi():
 def testi():
     d = hae(f"{API}/games?tournament=runkosarja&season={kausi()}") or []
     pelatut = [g for g in d if g.get("ended") and (oma(g["homeTeam"]) or oma(g["awayTeam"]))]
-    g = pelatut[-1]
+    def havio(g):
+        h, a = g["homeTeam"].get("goals", 0), g["awayTeam"].get("goals", 0)
+        return h < a if oma(g["homeTeam"]) else a < h
+    haviot = [g for g in pelatut if havio(g)]
+    g = (haviot or pelatut)[-1]
     f = kentat(g)
     t = tilastot(g)
     if t:
         f.update(t)
         f["tilastot"] = muotoile("tilastot", f)
-    laheta(f"TESTI: Lopputulos {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}", muotoile("tappio", f), "disappointed")
+    laheta(f"TESTI: Tappio {f['koti']}–{f['vieras']} {f['k']}–{f['v']}{f['lisa']}", muotoile("tappio", f), "disappointed")
 
 
 def main():
