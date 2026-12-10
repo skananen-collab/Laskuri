@@ -12,15 +12,16 @@
     "vastustajan_maali": "Tapparalle maali! 🔶 {koti}–{vieras} {k}–{v} ({tekija}, {era}. erä {aika})",
     "tappio": [
       "Kirves tylsyi taas 🪓😂 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-      "Tappara on terästä… Tappara on perästä 🐢😂 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-      "Ota nenäliina esiin 🤧 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-      "Onnea vastustajalle! 🎉 {koti}–{vieras} {k}–{v}{lisa}. Tappara osallistui myös.{tilastot}",
+      "Tappara on terästä… Tappara on terästä  🎶🎶🎶 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+      "We are Kings! 😻 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+      "Matalalla profiililla ,😁✌ {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
       "Tappara-tilannekatsaus: hävisi. Taas. 📉 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
       "Tampereella hiljaista 🤫 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
       "Kirves jäi kantoon 🪵🪓 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-      "Nan naa naa nana 🎶 …tänään se soi vastustajalle 😂 {koti}–{vieras} {k}–{v}{lisa}{tilastot}"
+      "Nan naa naa nana 🎶 … live is life😂 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
+      "Laskekaa niitä viirejä katosta 🥰🥰🎏🎏 {koti}–{vieras} {k}–{v}{lisa}{tilastot}"
     ],
     "voitto": "Tappara voitti 🔶 {koti}–{vieras} {k}–{v}{lisa}{tilastot}",
-    "tilastot": "\n👑 Miinuskuninkaat: {miinukset}\n🧤 Maalivahti: {maalivahti}"
+    "tilastot": "\n🥕 -housujen pakkasukot ❄:\n{miinukset}\n🥅 Peräpäähän Hoover: {maalivahti}"
   }
 }
